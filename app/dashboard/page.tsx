@@ -358,7 +358,7 @@ function getCategoryInfo(cat: SiteType) {
         title: '1. Free CV Website',
         badge: 'Lifetime Free',
         badgeColor: 'bg-emerald-100 text-emerald-800',
-        desc: 'ATS-optimized typography, 0 image uploads, clickable link toggles & 5 professional CV template layouts.',
+        desc: 'ATS-optimized typography, 0 image uploads, clickable SVG icon toggles & 10 creative portfolio CV designs.',
         price: '₹0 Free Lifetime',
         isFree: true,
       };
@@ -504,8 +504,10 @@ function DashboardContent() {
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   // User state (Google sign-in)
-  const [user, setUser] = useState<{ id: string; email: string; fullName: string; phoneNumber?: string } | null>(null);
+  const [user, setUser] = useState<{ id: string; email: string; fullName: string; phoneNumber?: string; browserInfo?: string; lastLogin?: string } | null>(null);
   const [showGoogleModal, setShowGoogleModal] = useState(false);
+  const [pendingStartCategory, setPendingStartCategory] = useState<SiteType | null>(null);
+  const [browserLoginInfo, setBrowserLoginInfo] = useState<{ summary?: string; lastLogin?: string } | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -565,6 +567,11 @@ function DashboardContent() {
     tab: 'sites' | 'templates' | 'builder' | 'settings' | 'profile',
     pushHistory = true
   ) => {
+    if (tab === 'builder' && !user) {
+      setPendingStartCategory(category);
+      setShowGoogleModal(true);
+      return;
+    }
     if (tab === 'sites') setDashboardTab('sites');
     else if (tab === 'templates') setDashboardTab('templates');
     else if (tab === 'builder') setDashboardTab('builder');
@@ -578,12 +585,20 @@ function DashboardContent() {
     }
   };
 
-  // Fast switch to Builder tab upon clicking any blueprint card
+  // Require Google Login (with single WhatsApp capture) before starting website/CV creation
   const handleSelectBlueprint = (key: SiteType) => {
     setCategory(key);
     try {
       localStorage.setItem('linkal_draft_category', key);
     } catch {}
+    if (!user) {
+      setPendingStartCategory(key);
+      setShowGoogleModal(true);
+      return;
+    }
+    if (user.phoneNumber && user.phoneNumber.replace(/\D/g, '').length >= 10) {
+      setWhatsappPhone(user.phoneNumber.replace(/\D/g, ''));
+    }
     navigateToTab('builder');
   };
 
@@ -664,11 +679,27 @@ function DashboardContent() {
           const parsedUser = JSON.parse(savedUser);
           setUser(parsedUser);
           if (parsedUser.phoneNumber && parsedUser.phoneNumber !== '91') {
-            setWhatsappPhone(parsedUser.phoneNumber);
+            setWhatsappPhone(String(parsedUser.phoneNumber).replace(/\D/g, '') || parsedUser.phoneNumber);
+          }
+          if (parsedUser.browserInfo || parsedUser.lastLogin) {
+            setBrowserLoginInfo({
+              summary: parsedUser.browserInfo,
+              lastLogin: parsedUser.lastLogin,
+            });
           }
         } catch {}
       }
-      const savedPhone = localStorage.getItem('linkal_saved_phone');
+      const savedBrowserInfo = localStorage.getItem('linkal_browser_login_info');
+      if (savedBrowserInfo) {
+        try { setBrowserLoginInfo(JSON.parse(savedBrowserInfo)); } catch {}
+      }
+      let savedPhone = localStorage.getItem('linkal_saved_phone');
+      if (!savedPhone && typeof document !== 'undefined') {
+        const phoneMatch = document.cookie.match(/(?:^|;\s*)linkal_saved_phone=([^;]+)/);
+        if (phoneMatch) {
+          try { savedPhone = decodeURIComponent(phoneMatch[1]); } catch {}
+        }
+      }
       if (savedPhone && savedPhone !== '91') {
         setWhatsappPhone(savedPhone);
       }
@@ -1181,16 +1212,36 @@ function DashboardContent() {
       {/* ─── GOOGLE 1-CLICK AUTH MODAL ─── */}
       <GoogleAuthModal
         isOpen={showGoogleModal}
-        onClose={() => setShowGoogleModal(false)}
+        onClose={() => {
+          setShowGoogleModal(false);
+          setPendingStartCategory(null);
+        }}
         isCvSite={category === 'cv'}
         initialName={siteName}
         initialPhone={whatsappPhone}
         onSuccess={(authedUser) => {
           setUser(authedUser);
+          const authedPhone = String(authedUser?.phoneNumber || '').replace(/\D/g, '');
+          if (authedPhone.length >= 10) {
+            setWhatsappPhone(authedPhone);
+          }
+          if (authedUser?.browserInfo || authedUser?.lastLogin) {
+            setBrowserLoginInfo({
+              summary: authedUser.browserInfo,
+              lastLogin: authedUser.lastLogin,
+            });
+          }
           setShowGoogleModal(false);
-          // If form was already filled, automatically create site
+          // If form was already filled, automatically create site; otherwise open builder for pending blueprint
           if (siteName.trim()) {
+            setPendingStartCategory(null);
             executeSiteCreation(authedUser);
+          } else if (pendingStartCategory) {
+            const targetCat = pendingStartCategory;
+            setCategory(targetCat);
+            setPendingStartCategory(null);
+            setDashboardTab('builder');
+            try { localStorage.setItem('linkal_dashboard_tab', 'builder'); } catch {}
           }
         }}
       />
@@ -1622,7 +1673,7 @@ function DashboardContent() {
                     </div>
                     <h3 className="font-extrabold text-xs text-zinc-950">1. Free CV Website</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      ATS-optimized typography, 0 image uploads, clickable link toggles &amp; 5 professional CV template layouts.
+                      ATS-optimized typography, 0 image uploads, clickable SVG icon toggles &amp; 10 creative portfolio CV designs.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-emerald-700">
@@ -2011,27 +2062,47 @@ function DashboardContent() {
 
               <div>
                 <label className="block text-xs font-bold text-zinc-900 mb-1">
-                  {category === 'cv' ? 'WhatsApp Phone (Add in your CV) *' : 'WhatsApp Orders Phone (Add to your store) *'}
+                  {category === 'cv' ? 'WhatsApp Phone (Synced from Google Login) *' : 'WhatsApp Orders Phone (Synced from Google Login) *'}
                 </label>
-                <div className="relative">
-                  <MessageCircle className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    required
-                    value={whatsappPhone}
-                    onChange={(e) => setWhatsappPhone(e.target.value)}
-                    placeholder={category === 'cv' ? '919307426215' : '919876543210'}
-                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                  />
-                </div>
-                {user?.phoneNumber && user.phoneNumber !== '91' ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 mt-1">
-                    ✓ Pre-filled from your profile. Takes the same number for all your websites.
-                  </span>
+                {user?.phoneNumber && user.phoneNumber.replace(/\D/g, '').length >= 10 ? (
+                  <>
+                    <div className="relative">
+                      <MessageCircle className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        readOnly
+                        value={user.phoneNumber.replace(/\D/g, '')}
+                        className="w-full pl-10 pr-24 py-2.5 bg-emerald-50/70 border border-emerald-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-emerald-950 focus:outline-none cursor-not-allowed"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => navigateToTab('profile')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-blue-700 bg-white border border-blue-200 px-2 py-1 rounded-lg hover:bg-blue-50"
+                      >
+                        Change
+                      </button>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 mt-1">
+                      ✓ Automatically applied from your Google Login &amp; browser profile (same number across all websites).
+                    </span>
+                  </>
                 ) : (
-                  <span className="text-[11px] text-zinc-500 font-medium mt-1 block">
-                    {category === 'cv' ? 'Direct WhatsApp line for recruiters & hiring managers.' : 'Customer orders will be dispatched directly to this WhatsApp.'}
-                  </span>
+                  <>
+                    <div className="relative">
+                      <MessageCircle className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        required
+                        value={whatsappPhone}
+                        onChange={(e) => setWhatsappPhone(e.target.value)}
+                        placeholder={category === 'cv' ? '919307426215' : '919876543210'}
+                        className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      />
+                    </div>
+                    <span className="text-[11px] text-zinc-500 font-medium mt-1 block">
+                      {category === 'cv' ? 'Direct WhatsApp line for recruiters & hiring managers.' : 'Customer orders will be dispatched directly to this WhatsApp.'}
+                    </span>
+                  </>
                 )}
               </div>
             </div>
@@ -2753,6 +2824,33 @@ function DashboardContent() {
                       <span className="text-[10px] text-zinc-500">Only your created websites appear here.</span>
                     </div>
                     <span className="font-extrabold text-blue-600 font-mono text-base">{sites.length}</span>
+                  </div>
+
+                  {/* Browser Login Session & Saved WhatsApp History */}
+                  <div className="p-4 bg-blue-50/70 rounded-2xl border border-blue-200/80 text-xs space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-extrabold text-blue-950">Browser Login History &amp; Saved Number</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active Session</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      <div className="bg-white/90 rounded-xl p-2.5 border border-blue-100">
+                        <span className="text-zinc-500 block font-semibold">Saved WhatsApp</span>
+                        <span className="font-mono font-bold text-zinc-950">
+                          {user.phoneNumber ? `+${String(user.phoneNumber).replace(/\D/g, '')}` : 'Not set'}
+                        </span>
+                      </div>
+                      <div className="bg-white/90 rounded-xl p-2.5 border border-blue-100">
+                        <span className="text-zinc-500 block font-semibold">Device &amp; Browser</span>
+                        <span className="font-semibold text-zinc-950">
+                          {browserLoginInfo?.summary || (user as any)?.browserInfo || 'Verified Browser Session'}
+                        </span>
+                      </div>
+                    </div>
+                    {(browserLoginInfo?.lastLogin || (user as any)?.lastLogin) && (
+                      <p className="text-[10px] text-blue-800 font-medium">
+                        Last login: {new Date(browserLoginInfo?.lastLogin || (user as any)?.lastLogin).toLocaleString()}
+                      </p>
+                    )}
                   </div>
 
                   {/* Apple iOS Safari Installation & Web Push Instructions */}

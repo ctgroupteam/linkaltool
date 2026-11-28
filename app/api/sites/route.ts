@@ -342,7 +342,7 @@ export async function POST(request: Request) {
       cvShowSkills: true,
       cvShowProjects: true,
       cvShowCertifications: true,
-      cvFormat: 'classic',
+      cvFormat: 'cobalt-architect',
       singleProduct: siteType === 'single_product' ? {
         productName: initialProdName || name,
         tagline: initialBannerSubtitle || 'Engineered for Performance & Everyday Excellence',
@@ -397,10 +397,12 @@ export async function POST(request: Request) {
       const notifTitle = `🚀 New Website Created: ${siteTypeLabel}`;
       const notifBody = `Name: ${creatorName}\nEmail: ${creatorEmail}\nWebsite Type: ${siteTypeLabel}\nLive URL: https://${saved.slug}.linkal.in\nWhatsApp: ${whatsappNumber}`;
 
+      const notifId = `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
       // 1. Direct Supabase Insert
       try {
         await supabaseAdmin.from('admin_notifications').insert({
-          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: notifId,
           event_type: 'new_site',
           title: notifTitle,
           body: notifBody,
@@ -415,12 +417,13 @@ export async function POST(request: Request) {
         console.warn('[Admin Notif Site Supabase Insert]', dbErr);
       }
 
-      // 2. Dispatch to Admin Push API
+      // 2. Dispatch to Admin Push API (passes same id so no duplicate row is created)
       await fetch('https://admin.linkal.in/api/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(6000),
         body: JSON.stringify({
+          id: notifId,
           eventType: 'new_site',
           siteTypeLabel,
           title: notifTitle,

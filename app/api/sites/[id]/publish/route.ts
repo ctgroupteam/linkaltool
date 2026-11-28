@@ -53,10 +53,12 @@ export async function POST(request: Request, context: RouteContext) {
       const notifTitle = `🚀 Website Published: ${siteTypeLabel}`;
       const notifBody = `Name: ${creatorName}\nEmail: ${creatorEmail}\nWebsite Type: ${siteTypeLabel}\nLive URL: https://${site.slug}.linkal.in\nWhatsApp: ${site.whatsappNumber || '—'}`;
 
+      const notifId = `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
       // 1. Supabase Insert
       try {
         await supabaseAdmin.from('admin_notifications').insert({
-          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: notifId,
           event_type: 'publish_site',
           title: notifTitle,
           body: notifBody,
@@ -71,11 +73,12 @@ export async function POST(request: Request, context: RouteContext) {
         console.warn('[Admin Notif Publish DB Insert]', dbErr);
       }
 
-      // 2. Dispatch to Admin Push API
+      // 2. Dispatch to Admin Push API (passes same id so no duplicate row is created)
       await fetch('https://admin.linkal.in/api/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: notifId,
           eventType: 'publish_site',
           siteTypeLabel,
           title: notifTitle,

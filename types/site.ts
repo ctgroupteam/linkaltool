@@ -283,14 +283,31 @@ export interface SiteData {
   restaurantLoadingAnimation?: boolean;
   boutiqueLookbook?: ProductItem[];
 
-  // CV Section Display Toggles & Layout Formats (5 ATS Templates)
+  // CV Section Display Toggles & Layout Formats (10 Portfolio Designs)
   cvShowSummary?: boolean;
   cvShowExperience?: boolean;
   cvShowEducation?: boolean;
   cvShowSkills?: boolean;
   cvShowProjects?: boolean;
   cvShowCertifications?: boolean;
-  cvFormat?: 'classic' | 'modern' | 'tech' | 'elegant' | 'compact';
+  cvBadgeText?: string;
+  cvHighlights?: Array<{ id: string; title: string; subtitle: string }>;
+  cvFormat?:
+  | 'cobalt-architect'
+  | 'emerald-rail'
+  | 'coral-bento'
+  | 'violet-loader'
+  | 'swiss-ledger'
+  | 'cyan-tech'
+  | 'forest-folio'
+  | 'obsidian-minimal'
+  | 'navy-boardroom'
+  | 'indigo-strip'
+  | 'classic'
+  | 'modern'
+  | 'tech'
+  | 'elegant'
+  | 'compact';
 
   // Trust Badges
   trustBadgesEnabled?: boolean;

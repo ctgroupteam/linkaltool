@@ -169,10 +169,10 @@ function renderAboutStoryHtml(site: SiteData): string {
   `;
 }
 
-export function generateStaticHtml(site: SiteData): string {
+export function generateStaticHtml(site: SiteData, options?: { isPreview?: boolean }): string {
   // Category-Specific Dispatch
   if (site.type === 'cv') {
-    return generateAtsCvHtml(site);
+    return generateAtsCvHtml(site, options);
   }
   if (site.type === 'portfolio') {
     return generateCreativePortfolioHtml(site);

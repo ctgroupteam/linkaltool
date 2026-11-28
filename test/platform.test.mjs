@@ -1927,5 +1927,72 @@ test('Suite 12: 100+ Enterprise Verification Cases — All 11 Templates, Themes,
   });
 });
 
+// ─── SUITE 13: 10 PORTFOLIO CV DESIGNS, PREVIEW ISOLATION & SINGLE-WHATSAPP GOOGLE FLOW ───
+test('Suite 13: 10 Portfolio CV Designs, Full-Screen Preview Isolation & Google-First Auth Flow', async (t) => {
+  const cvCode = fs.readFileSync(resolveToolPath('lib/templates/cv.ts'), 'utf-8');
+  const builderCode = fs.readFileSync(resolveToolPath('app/builder/[id]/page.tsx'), 'utf-8');
+  const dashboardCode = fs.readFileSync(resolveToolPath('app/dashboard/page.tsx'), 'utf-8');
+  const authModalCode = fs.readFileSync(resolveToolPath('app/components/GoogleAuthModal.tsx'), 'utf-8');
+  const authRouteCode = fs.readFileSync(resolveToolPath('app/api/auth/google/route.ts'), 'utf-8');
+  const notifyCode = fs.readFileSync(path.resolve(toolRoot, '..', 'Linkal Admin', 'api', 'notify.js'), 'utf-8');
+  const adminUsersCode = fs.readFileSync(path.resolve(toolRoot, '..', 'Linkal Admin', 'api', 'users.js'), 'utf-8');
+
+  await t.test('Test 262: CV engine defines all 10 unique portfolio design IDs and removes legacy 5-template UI', () => {
+    const expectedIds = [
+      'cobalt-architect',
+      'emerald-rail',
+      'coral-bento',
+      'violet-loader',
+      'swiss-ledger',
+      'cyan-tech',
+      'forest-folio',
+      'obsidian-minimal',
+      'navy-boardroom',
+      'indigo-strip',
+    ];
+    for (const id of expectedIds) {
+      assert.ok(cvCode.includes(`key: '${id}'`), `Missing CV design key: ${id}`);
+    }
+    assert.strictEqual(builderCode.includes('CV Template Formats (5 ATS Designs)'), false);
+    assert.ok(builderCode.includes('CV Portfolio Designs (10 Unique Styles)'));
+  });
+
+  await t.test('Test 263: Obsidian Minimal is the dark-theme design and Violet Loader includes 0.8s intro splash loader', () => {
+    assert.ok(cvCode.includes('#09090B'));
+    assert.ok(cvCode.includes('tz-intro-loader'));
+    assert.ok(cvCode.includes('intro-loader'));
+  });
+
+  await t.test('Test 264: Template preview hides Linkal promo bar while live deployed pages show full-box linkal.in bar', () => {
+    assert.ok(cvCode.includes('options?: { isPreview?: boolean }'));
+    assert.ok(cvCode.includes('const isPreview = Boolean(options?.isPreview);'));
+    assert.ok(builderCode.includes('isPreview: true'));
+    assert.ok(cvCode.includes('href="https://linkal.in"'));
+    assert.ok(cvCode.includes('Create your Free CV and Get Free Domain'));
+  });
+
+  await t.test('Test 265: Full-screen preview modal has Close Preview button and Desktop/Mobile toggle', () => {
+    assert.ok(builderCode.includes('Close Preview'));
+    assert.ok(builderCode.includes('Use This Design'));
+    assert.ok(builderCode.includes('setCvPreviewDevice'));
+  });
+
+  await t.test('Test 266: Google-first auth captures WhatsApp once, stores browser session info, and avoids asking twice', () => {
+    assert.ok(authModalCode.includes("action: 'google_check'"));
+    assert.ok(authModalCode.includes("action: 'google_complete'"));
+    assert.ok(authModalCode.includes('linkal_browser_login_info'));
+    assert.ok(authRouteCode.includes('needsPhone: true'));
+    assert.ok(dashboardCode.includes('setPendingStartCategory(key)'));
+    assert.ok(dashboardCode.includes('WhatsApp Phone (Synced from Google Login)'));
+  });
+
+  await t.test('Test 267: Admin notifications deduplicate by id and Admin Users API exposes browserInfo & lastLogin', () => {
+    assert.ok(notifyCode.includes('upsert(notifItem'));
+    assert.ok(adminUsersCode.includes('browserInfo'));
+    assert.ok(adminUsersCode.includes('lastLogin'));
+  });
+});
+
+
 
 

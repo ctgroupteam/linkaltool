@@ -42,14 +42,63 @@ export function GoogleAuthModal({
   const [phoneNumber, setPhoneNumber] = useState(initialPhone || '');
   const [password, setPassword] = useState('');
   const [gsiLoaded, setGsiLoaded] = useState(false);
+  const [needsWhatsappStep, setNeedsWhatsappStep] = useState(false);
+
+  const getBrowserLoginInfo = () => {
+    if (typeof window === 'undefined') {
+      return { summary: 'Web Browser', userAgent: '', platform: '', timestamp: new Date().toISOString() };
+    }
+    const ua = navigator.userAgent || '';
+    let browser = 'Browser';
+    if (/Edg\//i.test(ua)) browser = 'Edge';
+    else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
+    else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+    else if (/Safari\//i.test(ua)) browser = 'Safari';
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+
+    let osName = 'Desktop';
+    if (/Android/i.test(ua)) osName = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) osName = 'iOS';
+    else if (/Windows/i.test(ua)) osName = 'Windows';
+    else if (/Mac OS/i.test(ua)) osName = 'macOS';
+    else if (/Linux/i.test(ua)) osName = 'Linux';
+
+    const screenSize = typeof window.screen !== 'undefined' ? `${window.screen.width}x${window.screen.height}` : '';
+    const summary = `${browser} on ${osName}${screenSize ? ` (${screenSize})` : ''}`;
+    return {
+      summary,
+      userAgent: ua,
+      platform: navigator.platform || osName,
+      timestamp: new Date().toISOString(),
+    };
+  };
+
   // Cross-domain cookie and localStorage session syncer
   const saveSessionAcrossDomains = (userData: any) => {
     try {
-      localStorage.setItem('linkal_user', JSON.stringify(userData));
-      const encoded = encodeURIComponent(JSON.stringify(userData));
+      const browserInfoObj = getBrowserLoginInfo();
+      const enrichedUser = {
+        ...userData,
+        browserInfo: userData.browserInfo || browserInfoObj.summary,
+        lastLogin: userData.lastLogin || browserInfoObj.timestamp,
+      };
+      localStorage.setItem('linkal_user', JSON.stringify(enrichedUser));
+      localStorage.setItem('linkal_browser_login_info', JSON.stringify({
+        summary: enrichedUser.browserInfo,
+        email: enrichedUser.email || '',
+        phoneNumber: enrichedUser.phoneNumber || '',
+        lastLogin: enrichedUser.lastLogin,
+      }));
+      const cleanDigits = String(enrichedUser.phoneNumber || '').replace(/\D/g, '');
+      if (cleanDigits.length >= 10) {
+        localStorage.setItem('linkal_saved_phone', cleanDigits);
+        document.cookie = `linkal_saved_phone=${encodeURIComponent(cleanDigits)}; path=/; domain=.linkal.in; max-age=31536000; SameSite=Lax`;
+        document.cookie = `linkal_saved_phone=${encodeURIComponent(cleanDigits)}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+      const encoded = encodeURIComponent(JSON.stringify(enrichedUser));
       document.cookie = `linkal_user=${encoded}; path=/; domain=.linkal.in; max-age=31536000; SameSite=Lax`;
       document.cookie = `linkal_user=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
-      document.cookie = `linkal_user_email=${encodeURIComponent(userData.email || '')}; path=/; max-age=31536000; SameSite=Lax`;
+      document.cookie = `linkal_user_email=${encodeURIComponent(enrichedUser.email || '')}; path=/; max-age=31536000; SameSite=Lax`;
     } catch {}
   };
 
@@ -79,6 +128,7 @@ export function GoogleAuthModal({
       setEmail('');
       setPassword('');
       setGoogleUser(null);
+      setNeedsWhatsappStep(false);
       if (typeof window !== 'undefined') {
         try {
           if ((window as any).google?.accounts?.id?.disableAutoSelect) {
@@ -161,22 +211,30 @@ export function GoogleAuthModal({
                 sessionStorage.removeItem('linkal_user');
               } catch {}
 
-              // Immediately authenticate user with backend and trigger admin push notification
+              // Check if user already has a verified WhatsApp number saved in DB/session
+              const browserInfo = getBrowserLoginInfo();
               const authRes = await fetch('/api/auth/google', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  action: 'google_signin',
+                  action: 'google_check',
                   email: cleanEmail,
                   fullName: cleanName,
                   googleId: profile.sub,
                   avatarUrl: avatar,
                   phoneNumber: phoneNumber.trim() || undefined,
+                  browserInfo: browserInfo.summary,
                 }),
               });
 
               const authData = await authRes.json();
               if (!authRes.ok) throw new Error(authData.error || 'Google Sign-In failed');
+
+              if (authData.needsPhone) {
+                setNeedsWhatsappStep(true);
+                setLoading(false);
+                return;
+              }
 
               const authenticatedUser = authData.user || {
                 id: `usr-${Date.now()}`,
@@ -184,9 +242,11 @@ export function GoogleAuthModal({
                 fullName: cleanName,
                 phoneNumber: authData.user?.phoneNumber || phoneNumber.trim() || '',
                 avatar_url: avatar,
+                browserInfo: browserInfo.summary,
               };
 
               saveSessionAcrossDomains(authenticatedUser);
+              setLoading(false);
               onSuccess(authenticatedUser);
               if (!inline) onClose();
             } catch (err: any) {
@@ -242,6 +302,44 @@ export function GoogleAuthModal({
         return;
       }
 
+      // Google One-Time WhatsApp Completion Step
+      if (needsWhatsappStep && googleUser) {
+        const cleanDigits = phoneNumber.replace(/\D/g, '');
+        if (cleanDigits.length < 10) {
+          setError('Please enter a valid 10-digit WhatsApp number (with country code, e.g. 919876543210)');
+          setLoading(false);
+          return;
+        }
+        const browserInfo = getBrowserLoginInfo();
+        const res = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'google_complete',
+            email: googleUser.email,
+            fullName: fullName.trim() || googleUser.name,
+            googleId: googleUser.sub || `google-${Date.now()}`,
+            avatarUrl: googleUser.picture,
+            phoneNumber: cleanDigits,
+            browserInfo: browserInfo.summary,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not complete login');
+        const authenticatedUser = data.user || {
+          id: `usr-${Date.now()}`,
+          email: googleUser.email,
+          fullName: fullName.trim() || googleUser.name,
+          phoneNumber: cleanDigits,
+          avatarUrl: googleUser.picture,
+          browserInfo: browserInfo.summary,
+        };
+        saveSessionAcrossDomains(authenticatedUser);
+        onSuccess(authenticatedUser);
+        if (!inline) onClose();
+        return;
+      }
+
       // Sign In Flow
       if (tab === 'signin') {
         if (!email.trim() || !email.includes('@')) {
@@ -255,6 +353,7 @@ export function GoogleAuthModal({
           return;
         }
 
+        const browserInfo = getBrowserLoginInfo();
         const res = await fetch('/api/auth/google', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -263,16 +362,29 @@ export function GoogleAuthModal({
             email: email.trim().toLowerCase(),
             password: password.trim(),
             fullName: fullName.trim() || undefined,
+            browserInfo: browserInfo.summary,
           }),
         });
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Sign in failed');
 
+        if (data.needsPhone) {
+          setGoogleUser({
+            email: email.trim().toLowerCase(),
+            name: data.user?.fullName || fullName.trim() || email.split('@')[0],
+            picture: data.user?.avatarUrl,
+          });
+          setNeedsWhatsappStep(true);
+          setLoading(false);
+          return;
+        }
+
         const authenticatedUser = data.user || {
           email: email.trim().toLowerCase(),
           fullName: fullName.trim() || email.split('@')[0],
           phoneNumber: phoneNumber.trim(),
+          browserInfo: browserInfo.summary,
         };
 
         saveSessionAcrossDomains(authenticatedUser);
@@ -314,6 +426,7 @@ export function GoogleAuthModal({
         googleUser?.picture ||
         `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(fullName.trim())}&backgroundColor=2563eb,1e40af,4338ca`;
 
+      const browserInfo = getBrowserLoginInfo();
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -325,6 +438,7 @@ export function GoogleAuthModal({
           password: password.trim(),
           googleId: googleUser?.sub || `google-${Date.now()}`,
           avatarUrl: avatar,
+          browserInfo: browserInfo.summary,
         }),
       });
 
@@ -371,7 +485,9 @@ export function GoogleAuthModal({
           </div>
 
           <h3 className="text-xl font-extrabold text-zinc-950 tracking-tight">
-            {tab === 'forgot'
+            {needsWhatsappStep
+              ? 'One-Time WhatsApp Setup'
+              : tab === 'forgot'
               ? 'Password Assistance'
               : tab === 'signin'
               ? isCvSite
@@ -383,18 +499,20 @@ export function GoogleAuthModal({
           </h3>
 
           <p className="text-xs text-zinc-500 max-w-xs mx-auto leading-relaxed">
-            {tab === 'forgot'
+            {needsWhatsappStep
+              ? 'Enter your WhatsApp number once — we save it to your Google profile & browser and use it automatically across all websites.'
+              : tab === 'forgot'
               ? 'Enter your registered email or WhatsApp number to notify Founder Admin.'
               : tab === 'signin'
               ? 'Sign in with your credentials to manage your hosted websites and analytics.'
               : isCvSite
-              ? 'Fill your contact details to add into your ATS-friendly CV and set a password.'
-              : 'Fill your business contact details to receive WhatsApp customer orders.'}
+              ? 'Sign in with Google and save your WhatsApp contact once to reuse across all CVs & websites.'
+              : 'Sign in with Google and save your WhatsApp contact once for your business sites.'}
           </p>
         </div>
 
         {/* Tab Switcher: Sign Up vs Sign In */}
-        {tab !== 'forgot' && (
+        {!needsWhatsappStep && tab !== 'forgot' && (
           <div className="flex rounded-2xl bg-zinc-100 p-1 border border-zinc-200 text-xs font-bold">
             <button
               type="button"
@@ -456,6 +574,62 @@ export function GoogleAuthModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="space-y-3 pt-1">
+          {needsWhatsappStep && googleUser ? (
+            <div className="space-y-3.5">
+              <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-2xl flex items-center justify-between">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {googleUser.picture ? (
+                    <img src={googleUser.picture} alt={googleUser.name} className="w-9 h-9 rounded-full border border-blue-300 object-cover shrink-0" />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {googleUser.name ? googleUser.name[0].toUpperCase() : 'G'}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-zinc-950 truncate">{googleUser.name || 'Google Account'}</p>
+                    <p className="text-[11px] text-zinc-500 font-mono truncate">{googleUser.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNeedsWhatsappStep(false);
+                    handleLaunchGooglePopup();
+                  }}
+                  className="text-[11px] font-bold text-blue-600 hover:text-blue-800 underline shrink-0 ml-2"
+                >
+                  Change Account
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-700 mb-1">
+                  WhatsApp Phone Number (Saved once for all your sites) *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  autoFocus
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="e.g. 919307426215"
+                  className="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs font-mono font-bold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                <p className="text-[10px] text-emerald-700 font-semibold mt-1">
+                  ✓ Stored with your browser session — we will not ask for this again during CV or site setup.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-4 bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all disabled:opacity-50"
+              >
+                {loading ? 'Completing Login...' : 'Save WhatsApp & Continue →'}
+              </button>
+            </div>
+          ) : (
+            <>
           {/* Google 1-Click Chooser Button */}
           {tab !== 'forgot' && (
             <div className="space-y-2">
@@ -623,6 +797,8 @@ export function GoogleAuthModal({
               </button>
             )}
           </div>
+            </>
+          )}
         </form>
 
         {/* Security Footnote */}
