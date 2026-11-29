@@ -59,6 +59,7 @@ export interface WeddingCardEvent {
 
 export interface WeddingCardDetails {
   themeId: string; // 1 to 10
+  defaultLanguage?: 'en' | 'hi' | 'ur' | 'mr' | 'kn' | 'te';
   groomName: string;
   brideName: string;
   groomParents?: string;
@@ -364,6 +365,7 @@ export interface SiteData {
   visitsCount?: number;
   clicksCount?: number;
   templateId?: string;
+  templateVariant?: '1' | '2' | '3' | '4' | '5' | string;
 
   createdAt: string;
   updatedAt: string;

@@ -6,6 +6,11 @@ import { generateTuitionHtml } from './templates/tuition';
 import { generateCreativePortfolioHtml } from './templates/portfolio';
 import { generateBoutiqueHtml } from './templates/boutique';
 import { generateAtsCvHtml } from './templates/cv';
+import {
+  generateEcommerceOrElectronicsHtml,
+  generateSalonHtml,
+  generateSingleProductHtml,
+} from './templates/commerceSuites';
 
 export { generateAtsCvHtml };
 
@@ -175,22 +180,31 @@ export function generateStaticHtml(site: SiteData, options?: { isPreview?: boole
     return generateAtsCvHtml(site, options);
   }
   if (site.type === 'portfolio') {
-    return generateCreativePortfolioHtml(site);
+    return generateCreativePortfolioHtml(site, options);
   }
   if (site.type === 'watch_store') {
-    return generateWatchStoreHtml(site);
+    return generateWatchStoreHtml(site, options);
   }
   if (site.type === 'restaurant') {
-    return generateRestaurantHtml(site);
+    return generateRestaurantHtml(site, options);
   }
   if (site.type === 'wedding_card') {
-    return generateWeddingCardHtml(site);
+    return generateWeddingCardHtml(site, options);
   }
   if (site.type === 'tuition') {
-    return generateTuitionHtml(site);
+    return generateTuitionHtml(site, options);
   }
   if (site.type === 'boutique') {
-    return generateBoutiqueHtml(site);
+    return generateBoutiqueHtml(site, options);
+  }
+  if (site.type === 'ecommerce' || site.type === 'electronics') {
+    return generateEcommerceOrElectronicsHtml(site, options);
+  }
+  if (site.type === 'salon') {
+    return generateSalonHtml(site, options);
+  }
+  if (site.type === 'single_product') {
+    return generateSingleProductHtml(site, options);
   }
   const phone = cleanPhone(site.whatsappNumber);
   const themeColor = site.themeColor || '#2563eb';
@@ -256,7 +270,7 @@ export function generateStaticHtml(site: SiteData, options?: { isPreview?: boole
   // Template Body generation
   let templateContent = '';
 
-  if (site.type === 'ecommerce') {
+  if ((site.type as string) === 'ecommerce') {
     const products = site.products || [];
     const productsCards = products.map(prod => {
       const prodMsg = `Hi ${site.name}, I would like to order "${prod.name}" priced at ${prod.currency || '₹'}${prod.price}!`;
@@ -305,7 +319,7 @@ export function generateStaticHtml(site: SiteData, options?: { isPreview?: boole
       ${renderReviewsHtml(site)}
       ${renderFaqHtml(site)}
     `;
-  } else if (site.type === 'single_product') {
+  } else if ((site.type as string) === 'single_product') {
     const sp = site.singleProduct || {
       productName: site.name,
       tagline: 'Premium Quality, Outstanding Performance',

@@ -371,84 +371,84 @@ function getCategoryInfo(cat: SiteType) {
         price: '15-Day Free Trial',
         isFree: false,
       };
+    case 'wedding_card':
+      return {
+        title: '3. Wedding Card Invitation',
+        badge: 'Lifetime Free',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        desc: '10 creamy royal stationery themes, 1-click 6-language switcher, countdown timer, ceremony schedule & Google Maps directions.',
+        price: '₹0 Free Lifetime',
+        isFree: true,
+      };
     case 'boutique':
       return {
-        title: '3. Fashion & Boutique',
-        badge: 'Luxury Lookbook',
+        title: '4. Fashion & Boutique',
+        badge: '5 Unique Designs',
         badgeColor: 'bg-pink-100 text-pink-800',
-        desc: 'Editorial fashion layout with fullscreen hero carousel, collection filter tags, and WhatsApp sizing inquiry.',
+        desc: '5 editorial fashion layouts with lookbook grids, collection filter tags, and WhatsApp sizing inquiry.',
         price: '15-Day Free Trial',
         isFree: false,
       };
     case 'watch_store':
       return {
-        title: '4. Luxury Watch Business',
-        badge: 'Dark Horology',
+        title: '5. Luxury Watch Business',
+        badge: '5 Unique Designs',
         badgeColor: 'bg-amber-100 text-amber-800',
-        desc: 'Dark horology layout, animated crown preloader, movement and water resistance specs, and concierge WhatsApp checkout.',
+        desc: '5 Swiss horology showrooms with movement and water resistance specs, MRP comparison, and concierge WhatsApp checkout.',
         price: '15-Day Free Trial',
         isFree: false,
       };
     case 'restaurant':
       return {
-        title: '5. Restaurant & Cafe Menu',
+        title: '6. Restaurant & Cafe Menu',
         badge: '₹99/mo Special',
         badgeColor: 'bg-orange-100 text-orange-800',
-        desc: 'Contactless QR digital dining menu with sticky food category tabs, veg/non-veg dietary tags & table order checkout.',
+        desc: 'Clean digital menu structure with custom uploaded logo, veg/non-veg dietary tags & 5 color themes.',
         price: '₹99/mo Special',
         isFree: false,
-      };
-    case 'wedding_card':
-      return {
-        title: '6. Wedding Card Invitation',
-        badge: 'Lifetime Free',
-        badgeColor: 'bg-emerald-100 text-emerald-800',
-        desc: '10 luxury pre-built color themes, couple bios, countdown timer, event itinerary & Google Maps directions.',
-        price: '₹0 Free Lifetime',
-        isFree: true,
       };
     case 'electronics':
       return {
         title: '7. Electronics & Gadgets',
         badge: '15-Day Trial',
         badgeColor: 'bg-cyan-100 text-cyan-800',
-        desc: 'Tech specification matrices, warranty cards, variant selections, and instant gadget inquiries.',
+        desc: '5 tech hardware layouts with specification matrices, warranty cards, and instant gadget inquiries.',
         price: '15-Day Free Trial',
         isFree: false,
       };
     case 'portfolio':
       return {
         title: '8. Creative Portfolio',
-        badge: 'Max 5 WebP',
+        badge: '5 Unique Designs',
         badgeColor: 'bg-purple-100 text-purple-800',
-        desc: 'Showcase up to 5 WebP project showcases, interactive skills matrix, and direct recruiter project inquiry.',
-        price: '15-Day Free Trial',
-        isFree: false,
-      };
-    case 'bakery':
-      return {
-        title: '9. Bakery & Cake Shop',
-        badge: '15-Day Trial',
-        badgeColor: 'bg-amber-100 text-amber-800',
-        desc: 'Custom designer cake catalogs with egg/eggless badges, weight tiers, and occasion pre-order dispatch.',
+        desc: '5 studio case-study layouts with up to 5 WebP project showcases, interactive skills matrix, and WhatsApp inquiry.',
         price: '15-Day Free Trial',
         isFree: false,
       };
     case 'tuition':
       return {
-        title: '10. Tuition & Coaching Academy',
+        title: '9. Tuition & Coaching Academy',
         badge: '15-Day Trial',
         badgeColor: 'bg-indigo-100 text-indigo-800',
-        desc: 'Standards covered (Class 8th-12th, NEET, JEE), batch timing matrix, fee comparison, and admission helpline.',
+        desc: '5 academy templates with topper results banner, batch timing matrix, fee comparison, and admission helpline.',
         price: '15-Day Free Trial',
         isFree: false,
       };
     case 'salon':
       return {
-        title: '11. Salon & Beauty Lounge',
+        title: '10. Salon & Beauty Lounge',
         badge: '15-Day Trial',
         badgeColor: 'bg-fuchsia-100 text-fuchsia-800',
-        desc: 'Beauty lounge & spa treatment menu, service duration and pricing, bridal packages, and WhatsApp appointment booking.',
+        desc: '5 spa & beauty lounge layouts with service duration, bridal packages, and WhatsApp appointment booking.',
+        price: '15-Day Free Trial',
+        isFree: false,
+      };
+    case 'single_product':
+      return {
+        title: '11. Single Product D2C',
+        badge: '5 Conversion Funnels',
+        badgeColor: 'bg-orange-100 text-orange-800',
+        desc: '5 single-product launch pages with photo gallery, tech specs & Express COD WhatsApp buy.',
         price: '15-Day Free Trial',
         isFree: false,
       };
@@ -1709,7 +1709,35 @@ function DashboardContent() {
                   </div>
                 </div>
 
-                {/* 3. Fashion & Apparel Boutique */}
+                {/* 3. Royal Wedding Cards & Invitations (#3 Position, Lifetime Free) */}
+                <div
+                  onClick={() => handleSelectBlueprint('wedding_card')}
+                  className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    category === 'wedding_card'
+                      ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-600/20'
+                      : 'border-zinc-200 bg-white hover:border-zinc-300'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="p-2 rounded-xl bg-rose-100 text-rose-700">
+                        <HeartIcon className="w-5 h-5 text-rose-700" />
+                      </span>
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        10 Royal Designs
+                      </span>
+                    </div>
+                    <h3 className="font-extrabold text-xs text-zinc-950">3. Wedding Card Invitation</h3>
+                    <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
+                      10 creamy off-white royal themes, 1-click 6 languages, countdown timer &amp; Google Maps directions.
+                    </p>
+                  </div>
+                  <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-emerald-700">
+                    ₹0 Free Lifetime
+                  </div>
+                </div>
+
+                {/* 4. Fashion & Apparel Boutique */}
                 <div
                   onClick={() => handleSelectBlueprint('boutique')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
@@ -1724,12 +1752,12 @@ function DashboardContent() {
                         <BoutiqueIcon className="w-5 h-5 text-pink-700" />
                       </span>
                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pink-100 text-pink-800">
-                        Lookbook &amp; Sizes
+                        5 Designs
                       </span>
                     </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">3. Fashion Boutique</h3>
+                    <h3 className="font-extrabold text-xs text-zinc-950">4. Fashion Boutique</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      Sarees, lehengas &amp; apparel lookbook, S-XXL size selector, fabric specs &amp; WhatsApp orders.
+                      Sarees, lehengas &amp; apparel lookbooks with 5 distinct layouts, S-XXL sizes &amp; WhatsApp orders.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-pink-700">
@@ -1737,7 +1765,7 @@ function DashboardContent() {
                   </div>
                 </div>
 
-                {/* 4. Luxury Watch Business */}
+                {/* 5. Luxury Watch Business */}
                 <div
                   onClick={() => handleSelectBlueprint('watch_store')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
@@ -1752,12 +1780,12 @@ function DashboardContent() {
                         <WatchIcon className="w-5 h-5 text-amber-700" />
                       </span>
                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        Horology Dark
+                        5 Showrooms
                       </span>
                     </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">4. Luxury Watch Business</h3>
+                    <h3 className="font-extrabold text-xs text-zinc-950">5. Luxury Watch Business</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      Luxury dark showcase, timepiece dial photos, movement/case specs, MRP discounts &amp; 1-tap WhatsApp buy.
+                      5 Swiss horology showrooms with movement specs, MRP discounts &amp; 1-tap WhatsApp buy.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-amber-700">
@@ -1765,7 +1793,7 @@ function DashboardContent() {
                   </div>
                 </div>
 
-                {/* 5. Restaurant & Cafe Menu (Generic for all restaurants & cafes, ₹99) */}
+                {/* 6. Restaurant & Cafe Menu (Generic for all restaurants & cafes, ₹99) */}
                 <div
                   onClick={() => handleSelectBlueprint('restaurant')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
@@ -1783,41 +1811,13 @@ function DashboardContent() {
                         ₹99 Special
                       </span>
                     </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">5. Restaurant &amp; Cafe Menu</h3>
+                    <h3 className="font-extrabold text-xs text-zinc-950">6. Restaurant &amp; Cafe Menu</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      Signature entrance loading animation, veg/non-veg dot badges, dish photos &amp; WhatsApp orders.
+                      Clean digital menu structure with custom uploaded logo, veg/non-veg tags &amp; 5 color themes.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-orange-700">
                     ₹99/mo &bull; All Restaurants &amp; Cafes
-                  </div>
-                </div>
-
-                {/* 6. Royal Wedding Cards & Invitations (100% Free Lifetime) */}
-                <div
-                  onClick={() => handleSelectBlueprint('wedding_card')}
-                  className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
-                    category === 'wedding_card'
-                      ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-600/20'
-                      : 'border-zinc-200 bg-white hover:border-zinc-300'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="p-2 rounded-xl bg-rose-100 text-rose-700">
-                        <HeartIcon className="w-5 h-5 text-rose-700" />
-                      </span>
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        Lifetime Free
-                      </span>
-                    </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">6. Wedding Card Invitation</h3>
-                    <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      10 luxury pre-built color themes, couple bios, countdown timer, event itinerary &amp; Google Maps directions.
-                    </p>
-                  </div>
-                  <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-emerald-700">
-                    ₹0 Free Lifetime
                   </div>
                 </div>
 
@@ -1864,12 +1864,12 @@ function DashboardContent() {
                         <BriefcaseIcon className="w-5 h-5 text-purple-700" />
                       </span>
                       <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
-                        Max 5 WebP
+                        5 Studio Layouts
                       </span>
                     </div>
                     <h3 className="font-extrabold text-xs text-zinc-950">8. Creative Portfolio</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      Visual project showcase with up to 5 WebP project image uploads, clickable links &amp; WhatsApp hire CTA.
+                      5 agency &amp; creator case-study layouts with up to 5 WebP uploads &amp; WhatsApp hire CTA.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-purple-700">
@@ -1877,35 +1877,7 @@ function DashboardContent() {
                   </div>
                 </div>
 
-                {/* 9. Bakery & Cake Shop */}
-                <div
-                  onClick={() => handleSelectBlueprint('bakery')}
-                  className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
-                    category === 'bakery'
-                      ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-600/20'
-                      : 'border-zinc-200 bg-white hover:border-zinc-300'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="p-2 rounded-xl bg-amber-100 text-amber-700">
-                        <CakeIcon className="w-5 h-5 text-amber-700" />
-                      </span>
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        15-Day Trial
-                      </span>
-                    </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">9. Bakery &amp; Cake Shop</h3>
-                    <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      Custom designer cakes, pastries, egg/eggless flavor options &amp; WhatsApp cake ordering.
-                    </p>
-                  </div>
-                  <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-amber-700">
-                    Trial ends after 15 days
-                  </div>
-                </div>
-
-                {/* 10. Tuition & Coaching Academy */}
+                {/* 9. Tuition & Coaching Academy */}
                 <div
                   onClick={() => handleSelectBlueprint('tuition')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
@@ -1923,9 +1895,9 @@ function DashboardContent() {
                         15-Day Trial
                       </span>
                     </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">10. Tuition &amp; Coaching</h3>
+                    <h3 className="font-extrabold text-xs text-zinc-950">9. Tuition &amp; Coaching</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      8th-12th standards, batch timings schedule, subject fee matrix (monthly/annual) &amp; admission helpline.
+                      8th-12th standards, topper results banner, batch timings, fees &amp; admission helpline.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-indigo-700">
@@ -1933,7 +1905,7 @@ function DashboardContent() {
                   </div>
                 </div>
 
-                {/* 11. Salon & Beauty Lounge */}
+                {/* 10. Salon & Beauty Lounge */}
                 <div
                   onClick={() => handleSelectBlueprint('salon')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
@@ -1951,12 +1923,40 @@ function DashboardContent() {
                         15-Day Trial
                       </span>
                     </div>
-                    <h3 className="font-extrabold text-xs text-zinc-950">11. Salon &amp; Lounge</h3>
+                    <h3 className="font-extrabold text-xs text-zinc-950">10. Salon &amp; Lounge</h3>
                     <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
-                      Hair styling, bridal makeup, spa treatments, pricing menu &amp; WhatsApp appointment booking.
+                      5 spa &amp; salon layouts with hair styling, bridal packages, duration &amp; WhatsApp slot booking.
                     </p>
                   </div>
                   <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-fuchsia-700">
+                    Trial ends after 15 days
+                  </div>
+                </div>
+
+                {/* 11. Single Product D2C Launchpad */}
+                <div
+                  onClick={() => handleSelectBlueprint('single_product')}
+                  className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    category === 'single_product'
+                      ? 'border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-600/20'
+                      : 'border-zinc-200 bg-white hover:border-zinc-300'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="p-2 rounded-xl bg-orange-100 text-orange-700">
+                        <Zap className="w-5 h-5 text-orange-700" />
+                      </span>
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">
+                        5 Funnels
+                      </span>
+                    </div>
+                    <h3 className="font-extrabold text-xs text-zinc-950">11. Single Product D2C</h3>
+                    <p className="text-[11px] text-zinc-500 font-medium mt-1 leading-snug">
+                      5 high-converting hero product funnels with gallery thumbnails &amp; 1-tap WhatsApp COD buy.
+                    </p>
+                  </div>
+                  <div className="mt-2.5 pt-2 border-t border-zinc-200/60 text-[10px] font-bold text-orange-700">
                     Trial ends after 15 days
                   </div>
                 </div>

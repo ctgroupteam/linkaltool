@@ -61,6 +61,12 @@ import {
   buildCvPreviewSite,
   generateAtsCvHtml,
 } from '@/lib/templates/cv';
+import {
+  CATEGORY_TEMPLATE_OPTIONS,
+  normalizeTemplateVariant,
+  buildCategoryPreviewSite,
+} from '@/lib/templates/catalog';
+import { WEDDING_LANGUAGES } from '@/lib/templates/weddingCard';
 import { generateQrSvg, downloadQrPng, downloadQrSvg } from '@/lib/qrcode';
 import { GoogleAuthModal } from '@/app/components/GoogleAuthModal';
 import { BillingModal } from '@/app/components/BillingModal';
@@ -229,6 +235,8 @@ export default function BuilderPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [previewCvFormatModal, setPreviewCvFormatModal] = useState<string | null>(null);
   const [cvPreviewDevice, setCvPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [previewCategoryTemplate, setPreviewCategoryTemplate] = useState<string | null>(null);
+  const [catPreviewDevice, setCatPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [isFullScreenPreview, setIsFullScreenPreview] = useState(false);
   const [showBillingModal, setShowBillingModal] = useState(false);
 
@@ -244,6 +252,9 @@ export default function BuilderPage() {
   // Refs for tracking active state inside popstate (Android / browser hardware back button)
   const previewCvFormatModalRef = React.useRef(previewCvFormatModal);
   previewCvFormatModalRef.current = previewCvFormatModal;
+
+  const previewCategoryTemplateRef = React.useRef(previewCategoryTemplate);
+  previewCategoryTemplateRef.current = previewCategoryTemplate;
 
   const isFullScreenPreviewRef = React.useRef(isFullScreenPreview);
   isFullScreenPreviewRef.current = isFullScreenPreview;
@@ -271,6 +282,11 @@ export default function BuilderPage() {
 
     const handlePopState = (e: PopStateEvent) => {
       // 1. Close preview or modals first
+      if (previewCategoryTemplateRef.current) {
+        setPreviewCategoryTemplate(null);
+        window.history.pushState({ inBuilder: true }, '', window.location.pathname);
+        return;
+      }
       if (previewCvFormatModalRef.current) {
         setPreviewCvFormatModal(null);
         window.history.pushState({ inBuilder: true }, '', window.location.pathname);
@@ -507,10 +523,10 @@ export default function BuilderPage() {
     if (siteId) loadSite();
   }, [siteId, router]);
 
-  // Generate live preview HTML instantly on every state change
+  // Generate live preview HTML instantly on every state change (Promo bar hidden inside Studio Preview)
   const previewHtml = useMemo(() => {
     if (!site) return '';
-    return generateStaticHtml(site);
+    return generateStaticHtml(site, { isPreview: true });
   }, [site]);
 
   // Synchronize preview iframe DOM directly for instant reactivity across all mobile & desktop browsers
@@ -964,11 +980,14 @@ export default function BuilderPage() {
       if (!updated.weddingCard) {
         updated.weddingCard = {
           themeId: '1',
-          groomName: updated.name || 'Groom',
-          brideName: 'Bride',
-          weddingDate: '2026-12-15',
-          venueName: 'Grand Palace Banquet',
-          venueAddress: 'Colaba, Mumbai, Maharashtra 400005',
+          defaultLanguage: 'en',
+          groomName: updated.name || 'Rohan Mehta',
+          brideName: 'Aditi Sharma',
+          groomParents: 'Mrs. Sunita & Mr. Arvind Mehta',
+          brideParents: 'Mrs. Kavita & Mr. Rajesh Sharma',
+          weddingDate: '2026-12-18',
+          venueName: 'The Royal Orchid Palace',
+          venueAddress: '123 Palace Road, Sadashivanagar, Bengaluru',
           rsvpPhone: updated.whatsappNumber || '919999999999',
           events: [],
         };
@@ -977,19 +996,17 @@ export default function BuilderPage() {
     } else if (newType === 'restaurant') {
       if (!updated.restaurantMenu || updated.restaurantMenu.length === 0) {
         updated.restaurantMenu = [
-          { id: 'item-1', name: 'Signature Dish', price: '260', category: 'Main Course', isVeg: true, description: 'Chef special prepared fresh.' },
-          { id: 'item-2', name: 'Beverage Delight', price: '90', category: 'Drinks', isVeg: true, description: 'Chilled refreshing beverage.' },
+          { id: 'item-1', name: 'Paneer Tikka Angara', price: '280', category: 'Starters', isVeg: true, description: 'Charcoal-smoked fresh cottage cheese with aromatic herbs.' },
+          { id: 'item-2', name: 'Dal Bukhara Makhani', price: '260', category: 'Main Course', isVeg: true, description: 'Slow-simmered black lentils with fresh butter & cream.' },
         ];
       }
       setActiveTab('type_specific');
-    } else if (newType === 'ecommerce') {
-      if (!updated.products || updated.products.length === 0) {
+    } else if (['ecommerce', 'watch_store', 'tuition', 'boutique', 'portfolio', 'electronics', 'salon', 'single_product'].includes(newType)) {
+      if (newType === 'ecommerce' && (!updated.products || updated.products.length === 0)) {
         updated.products = [
-          { id: 'prod-1', name: 'Signature Item', price: '1,499', imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80', description: 'Handcrafted premium quality product.' },
+          { id: 'prod-1', name: 'Signature Collection Item', price: '1,499', imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80', description: 'Handcrafted premium quality product.' },
         ];
       }
-      setActiveTab('type_specific');
-    } else if (['watch_store', 'tuition', 'boutique', 'portfolio'].includes(newType)) {
       setActiveTab('type_specific');
     } else {
       setActiveTab('general');
@@ -1065,17 +1082,16 @@ export default function BuilderPage() {
               title="Change Blueprint Template"
             >
               <option value="cv">1. Free CV Website (Lifetime Free)</option>
-              <option value="ecommerce">2. E-Commerce Website (Multi-Templates)</option>
-              <option value="boutique">3. Fashion &amp; Boutique</option>
-              <option value="watch_store">4. Luxury Watch Business</option>
-              <option value="restaurant">5. Restaurant &amp; Cafe Menu (₹99 Special)</option>
-              <option value="wedding_card">6. Wedding Card Invitation (Lifetime Free)</option>
-              <option value="electronics">7. Electronics &amp; Gadgets</option>
-              <option value="portfolio">8. Creative Portfolio (Max 5 WebP)</option>
-              <option value="bakery">9. Bakery &amp; Cake Shop</option>
-              <option value="tuition">10. Tuition &amp; Coaching Academy</option>
-              <option value="salon">11. Salon &amp; Beauty Lounge</option>
-              <option value="single_product">12. Single Product Launchpad</option>
+              <option value="ecommerce">2. E-Commerce Store (5 Designs)</option>
+              <option value="wedding_card">3. Wedding Card Invitation (10 Designs)</option>
+              <option value="boutique">4. Fashion &amp; Boutique (5 Designs)</option>
+              <option value="watch_store">5. Luxury Watch Business (5 Designs)</option>
+              <option value="restaurant">6. Restaurant &amp; Cafe Menu (₹99 Special)</option>
+              <option value="electronics">7. Electronics &amp; Gadgets (5 Designs)</option>
+              <option value="portfolio">8. Creative Portfolio (5 Designs)</option>
+              <option value="tuition">9. Tuition &amp; Coaching (5 Designs)</option>
+              <option value="salon">10. Salon &amp; Beauty Lounge (5 Designs)</option>
+              <option value="single_product">11. Single Product D2C (5 Funnels)</option>
             </select>
           </div>
         </div>
@@ -1226,17 +1242,16 @@ export default function BuilderPage() {
                     className="w-full text-xs font-bold p-2.5 rounded-xl border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs"
                   >
                     <option value="cv">1. Free CV Website (Lifetime Free)</option>
-                    <option value="ecommerce">2. E-Commerce Website (Multi-Templates)</option>
-                    <option value="boutique">3. Fashion &amp; Boutique</option>
-                    <option value="watch_store">4. Luxury Watch Business</option>
-                    <option value="restaurant">5. Restaurant &amp; Cafe Menu (₹99 Special)</option>
-                    <option value="wedding_card">6. Wedding Card Invitation (Lifetime Free)</option>
-                    <option value="electronics">7. Electronics &amp; Gadgets</option>
-                    <option value="portfolio">8. Creative Portfolio (Max 5 WebP)</option>
-                    <option value="bakery">9. Bakery &amp; Cake Shop</option>
-                    <option value="tuition">10. Tuition &amp; Coaching Academy</option>
-                    <option value="salon">11. Salon &amp; Beauty Lounge</option>
-                    <option value="single_product">12. Single Product Launchpad</option>
+                    <option value="ecommerce">2. E-Commerce Store (5 Designs)</option>
+                    <option value="wedding_card">3. Wedding Card Invitation (10 Designs)</option>
+                    <option value="boutique">4. Fashion &amp; Boutique (5 Designs)</option>
+                    <option value="watch_store">5. Luxury Watch Business (5 Designs)</option>
+                    <option value="restaurant">6. Restaurant &amp; Cafe Menu (₹99 Special)</option>
+                    <option value="electronics">7. Electronics &amp; Gadgets (5 Designs)</option>
+                    <option value="portfolio">8. Creative Portfolio (5 Designs)</option>
+                    <option value="tuition">9. Tuition &amp; Coaching (5 Designs)</option>
+                    <option value="salon">10. Salon &amp; Beauty Lounge (5 Designs)</option>
+                    <option value="single_product">11. Single Product D2C (5 Funnels)</option>
                   </select>
                 </div>
 
@@ -2953,17 +2968,16 @@ export default function BuilderPage() {
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { type: 'cv', label: '1. Free CV Website (Free)', icon: '📄' },
-                      { type: 'ecommerce', label: '2. E-Commerce Store', icon: '🛍️' },
-                      { type: 'boutique', label: '3. Fashion Boutique', icon: '👗' },
-                      { type: 'watch_store', label: '4. Luxury Watch', icon: '⌚' },
-                      { type: 'restaurant', label: '5. Restaurant Menu (₹99)', icon: '🍽️' },
-                      { type: 'wedding_card', label: '6. Wedding Card (Free)', icon: '💌' },
-                      { type: 'electronics', label: '7. Electronics & Tech', icon: '📱' },
-                      { type: 'portfolio', label: '8. Creative Portfolio', icon: '🎨' },
-                      { type: 'bakery', label: '9. Bakery & Cake Shop', icon: '🎂' },
-                      { type: 'tuition', label: '10. Tuition Academy', icon: '📚' },
-                      { type: 'salon', label: '11. Salon & Spa', icon: '✂️' },
-                      { type: 'single_product', label: '12. Single Product', icon: '⚡' },
+                      { type: 'ecommerce', label: '2. E-Commerce Store (5x)', icon: '🛍️' },
+                      { type: 'wedding_card', label: '3. Wedding Card (10x Free)', icon: '💌' },
+                      { type: 'boutique', label: '4. Fashion Boutique (5x)', icon: '👗' },
+                      { type: 'watch_store', label: '5. Luxury Watch (5x)', icon: '⌚' },
+                      { type: 'restaurant', label: '6. Restaurant Menu (₹99)', icon: '🍽️' },
+                      { type: 'electronics', label: '7. Electronics & Tech (5x)', icon: '📱' },
+                      { type: 'portfolio', label: '8. Creative Portfolio (5x)', icon: '🎨' },
+                      { type: 'tuition', label: '9. Tuition Academy (5x)', icon: '📚' },
+                      { type: 'salon', label: '10. Salon & Spa (5x)', icon: '✂️' },
+                      { type: 'single_product', label: '11. Single Product (5x)', icon: '⚡' },
                     ].map((m) => (
                       <button
                         key={m.type}
@@ -3333,6 +3347,69 @@ export default function BuilderPage() {
 
             {activeTab === 'type_specific' && (
               <div className="space-y-4">
+                {CATEGORY_TEMPLATE_OPTIONS[site.type] && site.type !== 'wedding_card' && (
+                  <div className="space-y-2.5 pb-4 border-b border-zinc-200">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-zinc-950">
+                        Choose Design Style ({CATEGORY_TEMPLATE_OPTIONS[site.type].length} Layouts)
+                      </h3>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">
+                        Tap any design card for Full-Screen Preview (Desktop &amp; Mobile), or tap Select to apply immediately.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {CATEGORY_TEMPLATE_OPTIONS[site.type].map((opt) => {
+                        const activeVar = normalizeTemplateVariant(site.templateVariant || site.templateId);
+                        const isSelected = activeVar === opt.key;
+                        return (
+                          <div
+                            key={opt.key}
+                            onClick={() => {
+                              setCatPreviewDevice('desktop');
+                              setPreviewCategoryTemplate(opt.key);
+                            }}
+                            className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between hover:border-blue-500 ${
+                              isSelected ? 'border-blue-600 bg-blue-50/40 ring-2 ring-blue-600/20' : 'border-zinc-200 bg-white'
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-extrabold text-white shrink-0"
+                                    style={{ background: `linear-gradient(135deg, ${opt.accent}, ${opt.accent2})` }}
+                                  >
+                                    {opt.number}
+                                  </span>
+                                  <span className="font-extrabold text-xs text-zinc-950 truncate">{opt.title}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateSiteField('templateVariant', opt.key);
+                                    updateSiteField('themeColor', opt.accent);
+                                  }}
+                                  className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                                    isSelected ? 'bg-blue-600 text-white' : 'bg-zinc-900 hover:bg-black text-white'
+                                  }`}
+                                >
+                                  {isSelected ? 'Selected' : 'Select'}
+                                </button>
+                              </div>
+                              <p className="text-[11px] text-zinc-500 leading-snug">{opt.desc}</p>
+                            </div>
+                            <div className="mt-2 pt-1.5 border-t border-zinc-200/60 flex items-center justify-between text-[10px] font-extrabold text-blue-600">
+                              <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> Full-Screen Preview</span>
+                              <span>&rarr;</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <h4 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
                   Products &amp; Catalog
                 </h4>
@@ -3809,58 +3886,81 @@ export default function BuilderPage() {
                   </div>
                 )}
 
-                {/* 6. Wedding Card Invitation (10 Themes) */}
+                {/* 6. Wedding Card Invitation (10 Creamy Royal Themes + 6 Languages) */}
                 {site.type === 'wedding_card' && (
                   <div className="space-y-4">
-                    {/* 10 Luxury Color Themes Palette */}
+                    {/* 1-Click 6-Language Selector */}
                     <div>
                       <label className="block text-xs font-bold text-zinc-900 mb-1.5 uppercase">
-                        Select Luxury Theme (10 Designer Color Themes)
+                        Default Card Language (1-Click Switcher on Live Card Too)
                       </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                        {[
-                          { id: '1', name: 'Maroon & Gold', primary: '#7F1D1D', secondary: '#F59E0B' },
-                          { id: '2', name: 'Emerald & Champagne', primary: '#064E3B', secondary: '#D97706' },
-                          { id: '3', name: 'Navy & Rose Gold', primary: '#0F172A', secondary: '#F43F5E' },
-                          { id: '4', name: 'Royal Purple', primary: '#581C87', secondary: '#E2E8F0' },
-                          { id: '5', name: 'Ruby & Ivory', primary: '#881337', secondary: '#FEF3C7' },
-                          { id: '6', name: 'Sapphire Gold', primary: '#1E3A8A', secondary: '#FBBF24' },
-                          { id: '7', name: 'Sunset Terracotta', primary: '#9A3412', secondary: '#F97316' },
-                          { id: '8', name: 'Forest Jade', primary: '#14532D', secondary: '#F0FDF4' },
-                          { id: '9', name: 'Black Tie Gold', primary: '#09090B', secondary: '#EAB308' },
-                          { id: '10', name: 'Rose Blush', primary: '#831843', secondary: '#FBCFE8' },
-                        ].map((thm) => (
+                      <div className="flex flex-wrap gap-1.5">
+                        {WEDDING_LANGUAGES.map((lang) => (
                           <button
-                            key={thm.id}
+                            key={lang.code}
                             type="button"
-                            onClick={() => {
+                            onClick={() =>
                               updateSiteField('weddingCard', {
-                                ...(site.weddingCard || {
-                                  themeId: '1',
-                                  groomName: '',
-                                  brideName: '',
-                                  weddingDate: '',
-                                  venueName: '',
-                                  venueAddress: '',
-                                  rsvpPhone: site.whatsappNumber,
-                                  events: []
-                                }),
-                                themeId: thm.id,
-                              });
-                            }}
-                            className={`p-2 rounded-xl border text-left transition-all ${
-                              (site.weddingCard?.themeId || '1') === thm.id
-                                ? 'border-blue-600 ring-2 ring-blue-600/30 bg-blue-50/50'
-                                : 'border-zinc-200 bg-white hover:border-zinc-300'
+                                ...(site.weddingCard as any),
+                                defaultLanguage: lang.code,
+                              })
+                            }
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                              (site.weddingCard?.defaultLanguage || 'en') === lang.code
+                                ? 'bg-rose-700 text-white border-rose-700 shadow-xs'
+                                : 'bg-white text-zinc-800 border-zinc-300 hover:border-zinc-400'
                             }`}
                           >
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: thm.primary }} />
-                              <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: thm.secondary }} />
-                            </div>
-                            <span className="text-[10px] font-bold text-zinc-950 block truncate">{thm.name}</span>
+                            {lang.label}
                           </button>
                         ))}
+                      </div>
+                    </div>
+
+                    {/* 10 Royal Creamy Stationery Themes */}
+                    <div>
+                      <label className="block text-xs font-bold text-zinc-900 mb-1.5 uppercase">
+                        Choose Royal Stationery Frame (10 Designs &bull; Tap for Fullscreen Preview)
+                      </label>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        {(CATEGORY_TEMPLATE_OPTIONS.wedding_card || []).map((thm) => {
+                          const isSelected = (site.weddingCard?.themeId || '1') === thm.key;
+                          return (
+                            <div
+                              key={thm.key}
+                              onClick={() => {
+                                setCatPreviewDevice('desktop');
+                                setPreviewCategoryTemplate(thm.key);
+                              }}
+                              className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'border-blue-600 ring-2 ring-blue-600/30 bg-blue-50/50'
+                                  : 'border-zinc-200 bg-white hover:border-zinc-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="w-4 h-4 rounded-full border border-zinc-300" style={{ backgroundColor: thm.softBg }} />
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateSiteField('weddingCard', {
+                                      ...(site.weddingCard as any),
+                                      themeId: thm.key,
+                                    });
+                                    updateSiteField('themeColor', thm.accent);
+                                  }}
+                                  className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                                    isSelected ? 'bg-blue-600 text-white' : 'bg-zinc-900 text-white'
+                                  }`}
+                                >
+                                  {isSelected ? '✓' : 'Use'}
+                                </button>
+                              </div>
+                              <span className="text-[10px] font-bold text-zinc-950 block truncate">{thm.title}</span>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -3872,7 +3972,7 @@ export default function BuilderPage() {
                           type="text"
                           value={site.weddingCard?.groomName || ''}
                           onChange={(e) => updateSiteField('weddingCard', { ...(site.weddingCard as any), groomName: e.target.value })}
-                          placeholder="e.g. Aarav Sharma"
+                          placeholder="e.g. Rohan Mehta"
                           className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs font-bold"
                         />
                       </div>
@@ -3882,8 +3982,28 @@ export default function BuilderPage() {
                           type="text"
                           value={site.weddingCard?.brideName || ''}
                           onChange={(e) => updateSiteField('weddingCard', { ...(site.weddingCard as any), brideName: e.target.value })}
-                          placeholder="e.g. Ananya Verma"
+                          placeholder="e.g. Aditi Sharma"
                           className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-zinc-600 uppercase mb-1">Groom's Parents</label>
+                        <input
+                          type="text"
+                          value={site.weddingCard?.groomParents || ''}
+                          onChange={(e) => updateSiteField('weddingCard', { ...(site.weddingCard as any), groomParents: e.target.value })}
+                          placeholder="Mrs. Sunita & Mr. Arvind Mehta"
+                          className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-zinc-600 uppercase mb-1">Bride's Parents</label>
+                        <input
+                          type="text"
+                          value={site.weddingCard?.brideParents || ''}
+                          onChange={(e) => updateSiteField('weddingCard', { ...(site.weddingCard as any), brideParents: e.target.value })}
+                          placeholder="Mrs. Kavita & Mr. Rajesh Sharma"
+                          className="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs"
                         />
                       </div>
                     </div>
@@ -3900,7 +4020,7 @@ export default function BuilderPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-zinc-600 uppercase mb-1">WhatsApp for Blessings &amp; Attendance</label>
+                        <label className="block text-[10px] font-bold text-zinc-600 uppercase mb-1">WhatsApp for Attendance &amp; Blessings</label>
                         <input
                           type="text"
                           value={site.weddingCard?.rsvpPhone || site.whatsappNumber}
@@ -4146,8 +4266,8 @@ export default function BuilderPage() {
                   </div>
                 )}
 
-                {/* General E-Commerce / Bakery / Salon / Electronics */}
-                {['ecommerce', 'bakery', 'salon', 'electronics'].includes(site.type) && (
+                {/* General E-Commerce / Salon / Electronics / Single Product */}
+                {['ecommerce', 'salon', 'electronics', 'single_product'].includes(site.type) && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-zinc-900">
@@ -5971,6 +6091,88 @@ export default function BuilderPage() {
         );
       })()}
 
+      {/* ─── FULL-SCREEN CATEGORY TEMPLATE PREVIEW MODAL (NO LINKAL PROMO BAR INSIDE PREVIEW) ─── */}
+      {previewCategoryTemplate && (() => {
+        const list = CATEGORY_TEMPLATE_OPTIONS[site.type] || [];
+        const activeOpt = list.find((o) => o.key === previewCategoryTemplate) || list[0];
+        if (!activeOpt) return null;
+        const previewDoc = generateStaticHtml(buildCategoryPreviewSite(site.type, activeOpt.key, site), {
+          isPreview: true,
+        });
+        return (
+          <div className="fixed inset-0 z-50 bg-zinc-950/95 flex flex-col animate-in fade-in duration-150">
+            <div className="h-14 px-3 sm:px-5 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewCategoryTemplate(null)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition-all shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Close Preview</span>
+                </button>
+                <span className="text-xs font-extrabold text-white truncate hidden sm:block">
+                  {activeOpt.number}. {activeOpt.title}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center bg-zinc-800 p-1 rounded-xl border border-zinc-700">
+                  <button
+                    type="button"
+                    onClick={() => setCatPreviewDevice('desktop')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 ${
+                      catPreviewDevice === 'desktop' ? 'bg-white text-zinc-950' : 'text-zinc-300'
+                    }`}
+                  >
+                    <Monitor className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Desktop</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCatPreviewDevice('mobile')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 ${
+                      catPreviewDevice === 'mobile' ? 'bg-white text-zinc-950' : 'text-zinc-300'
+                    }`}
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Mobile</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (site.type === 'wedding_card') {
+                      updateSiteField('weddingCard', { ...(site.weddingCard as any), themeId: activeOpt.key });
+                    } else {
+                      updateSiteField('templateVariant', activeOpt.key);
+                    }
+                    updateSiteField('themeColor', activeOpt.accent);
+                    setPreviewCategoryTemplate(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-extrabold text-white"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Use This Design</span>
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-hidden bg-zinc-950 flex items-center justify-center p-0 sm:p-4">
+              <iframe
+                key={`cat-preview-${site.type}-${activeOpt.key}-${catPreviewDevice}`}
+                srcDoc={previewDoc}
+                sandbox="allow-scripts allow-same-origin"
+                className={`bg-white transition-all duration-200 ${
+                  catPreviewDevice === 'mobile'
+                    ? 'w-[375px] max-w-full h-full sm:max-h-[812px] sm:rounded-3xl sm:border-8 sm:border-zinc-800 shadow-2xl'
+                    : 'w-full h-full sm:rounded-2xl sm:border sm:border-zinc-800 shadow-2xl'
+                }`}
+                title={`${activeOpt.title} Preview`}
+              />
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ─── FULL-SCREEN INTERACTIVE LIVE PREVIEW MODAL ─── */}
       {isFullScreenPreview && (
         <div className="fixed inset-0 z-50 bg-zinc-950/95 flex flex-col animate-in fade-in duration-200">
@@ -6056,7 +6258,7 @@ export default function BuilderPage() {
             {(previewDevice === 'mobile' || previewDevice === 'tablet') ? (
               <div className="w-full h-full bg-zinc-950 flex items-center justify-center p-4">
                 <iframe
-                  key={`fs-preview-frame-${site.id}-${site.type}-${site.cvFormat || 'cobalt-architect'}-${site.weddingCard?.themeId || ''}-${site.themeColor || ''}`}
+                  key={`fs-preview-frame-${site.id}-${site.type}-${site.cvFormat || 'cobalt-architect'}-${site.templateVariant || '1'}-${site.weddingCard?.themeId || ''}-${site.themeColor || ''}`}
                   srcDoc={previewHtml}
                   sandbox="allow-scripts allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox allow-same-origin"
                   className={`bg-white transition-all duration-300 ${

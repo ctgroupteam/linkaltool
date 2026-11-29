@@ -52,6 +52,7 @@ export async function POST(request: Request) {
       productDescription,
       userEmail,
       userName,
+      templateVariant,
     } = body;
 
     if (!name || !whatsappNumber) {
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
         : siteType === 'restaurant'
         ? `Hello ${name}, I would like to place an order from your digital menu!`
         : siteType === 'wedding_card'
-        ? `Namaste! Blessing the couple and confirming our attendance for the wedding celebration!`
+        ? 'I have received the invitation and I will be there!'
         : siteType === 'tuition'
         ? `Hello ${name}, I would like to enquire about coaching admissions and batch timings!`
         : `Hi ${name}, I saw your website and would like to place an order!`,
@@ -176,56 +177,67 @@ export async function POST(request: Request) {
           inStock: true,
         }
       ] : undefined,
-      // Turkish Zaika Restaurant Standard Menu Defaults
+      // Pure Vegetarian Default Menu (Custom Logo + Veg Photography)
+      templateVariant: templateVariant || '1',
       restaurantLoadingAnimation: siteType === 'restaurant' ? true : undefined,
       restaurantMenu: siteType === 'restaurant' ? [
         {
           id: 'dish-1',
-          name: 'Special Chicken Dum Biryani',
-          category: 'Biryani & Rice',
-          price: '280',
-          description: 'Slow-cooked aromatic basmati rice layered with tender spiced chicken and saffron.',
-          imageUrl: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&auto=format&fit=crop&q=80',
-          isVeg: false,
+          name: 'Royal Subz Dum Biryani',
+          category: 'Rice & Biryani',
+          price: '310',
+          description: 'Aged fragrant basmati rice slow-cooked on dum with saffron, garden vegetables & roasted cashews.',
+          imageUrl: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=800&auto=format&fit=crop&q=80',
+          isVeg: true,
           badge: 'Signature Dish',
         },
         {
           id: 'dish-2',
-          name: 'Paneer Butter Masala',
-          category: 'Gravy & Curries',
-          price: '240',
-          description: 'Fresh cottage cheese simmered in rich buttery tomato and cashew gravy.',
-          imageUrl: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=800&auto=format&fit=crop&q=80',
+          name: 'Paneer Tikka Angara',
+          category: 'Starters',
+          price: '280',
+          description: 'Fresh cottage cheese cubes marinated with spiced yogurt, herbs, and roasted peppers.',
+          imageUrl: 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=800&auto=format&fit=crop&q=80',
           isVeg: true,
           badge: 'Chef Special',
         },
         {
           id: 'dish-3',
-          name: 'Garlic Butter Naan',
+          name: 'Dal Bukhara Makhani',
+          category: 'Main Course',
+          price: '260',
+          description: 'Whole black lentils slow-simmered with fresh churned butter and silky cream.',
+          imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&auto=format&fit=crop&q=80',
+          isVeg: true,
+        },
+        {
+          id: 'dish-4',
+          name: 'Garlic Butter Naan Basket',
           category: 'Tandoor Breads',
-          price: '60',
-          description: 'Traditional clay oven baked flatbread infused with roasted garlic and melted butter.',
+          price: '95',
+          description: 'Traditional clay-oven baked flatbread brushed with roasted garlic butter.',
           imageUrl: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800&auto=format&fit=crop&q=80',
           isVeg: true,
         }
       ] : undefined,
-      // Wedding Card & Digital Invitation Defaults (10 Themes)
+      // Royal Wedding Card Defaults (10 Themes & 6 Languages)
       weddingCard: siteType === 'wedding_card' ? {
         themeId: '1',
-        groomName: 'Aarav Sharma',
-        brideName: 'Ananya Verma',
-        groomParents: 'Mr. Rajesh & Mrs. Sunita Sharma',
-        brideParents: 'Mr. Vikram & Mrs. Meera Verma',
+        defaultLanguage: 'en',
+        groomName: 'Rohan Mehta',
+        brideName: 'Aditi Sharma',
+        groomParents: 'Mrs. Sunita & Mr. Arvind Mehta',
+        brideParents: 'Mrs. Kavita & Mr. Rajesh Sharma',
         weddingDate: '2026-12-18',
-        venueName: 'The Grand Heritage Palace',
-        venueAddress: 'Near Gateway Circle, Marine Drive, Mumbai',
-        venueMapUrl: 'https://maps.google.com',
+        venueName: 'The Royal Orchid Palace',
+        venueAddress: '123 Palace Road, Sadashivanagar, Bengaluru, Karnataka',
+        venueMapUrl: 'https://maps.google.com/?q=Bengaluru+Palace',
         rsvpPhone: cleanPhone,
-        weddingHashtag: '#AaravWedsAnanya',
+        weddingHashtag: '#RohanWedsAditi',
         events: [
           { id: 'ev-1', name: 'Mehendi & Sangeet', date: 'Dec 17, 2026', time: '6:30 PM Onwards', venue: 'Royal Ballroom' },
-          { id: 'ev-2', name: 'Wedding Muhurat', date: 'Dec 18, 2026', time: '11:00 AM', venue: 'Heritage Mandap' },
-          { id: 'ev-3', name: 'Grand Reception Dinner', date: 'Dec 18, 2026', time: '7:30 PM', venue: 'Palace Lawns' }
+          { id: 'ev-2', name: 'Wedding Muhurat Ceremony', date: 'Dec 18, 2026', time: '11:00 AM', venue: 'Heritage Mandap' },
+          { id: 'ev-3', name: 'Grand Reception Feast', date: 'Dec 18, 2026', time: '7:30 PM', venue: 'Palace Gardens' }
         ]
       } : undefined,
       // Tuition & Coaching Academy Defaults

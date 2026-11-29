@@ -1326,7 +1326,7 @@ test('Suite 12: 100+ Enterprise Verification Cases — All 11 Templates, Themes,
   });
 
   await t.test('Test 140: Wedding Card Tier card displays "100% Free Lifetime" with ₹0 renewal fee', () => {
-    assert.ok(dashboardCode.includes('6. Wedding Card Invitation'));
+    assert.ok(dashboardCode.includes('3. Wedding Card Invitation'));
     assert.ok(dashboardCode.includes('₹0 Free Lifetime'));
   });
 
@@ -1635,13 +1635,14 @@ test('Suite 12: 100+ Enterprise Verification Cases — All 11 Templates, Themes,
     assert.ok(weddingCode.includes('venueMapUrl'));
   });
 
-  await t.test('Test 205: Wedding Card template generates direct WhatsApp RSVP confirmation URL', () => {
+  await t.test('Test 205: Wedding Card generates warm WhatsApp confirmation URL without RSVP text', () => {
     assert.ok(weddingCode.includes('rsvpPhone'));
-    assert.ok(weddingCode.includes('RSVP'));
+    assert.ok(weddingCode.includes('I have received the invitation and I will be there!'));
+    assert.strictEqual(weddingCode.includes('RSVP Now'), false);
   });
 
   await t.test('Test 206: Wedding Card template is strictly ₹0 Free Lifetime with no renewal fees', () => {
-    assert.ok(dashboardCode.includes('6. Wedding Card Invitation'));
+    assert.ok(dashboardCode.includes('3. Wedding Card Invitation'));
     assert.ok(dashboardCode.includes('₹0 Free Lifetime'));
   });
 
@@ -1732,14 +1733,16 @@ test('Suite 12: 100+ Enterprise Verification Cases — All 11 Templates, Themes,
     assert.ok(portfolioCode.includes('creative portfolio'));
   });
 
-  // ─── Part K: Category 9 — Bakery & Cake Shop ───
-  await t.test('Test 226: Bakery template displays custom designer cakes and pastries', () => {
-    assert.ok(dashboardCode.includes('9. Bakery &amp; Cake Shop'));
-    assert.ok(dashboardCode.includes('Custom designer cakes, pastries'));
+  // ─── Part K: Bakery Removed & Single Product Replacement ───
+  await t.test('Test 226: Bakery is removed from visible Dashboard Blueprint grid', () => {
+    assert.strictEqual(dashboardCode.includes('9. Bakery &amp; Cake Shop'), false);
+    assert.ok(dashboardCode.includes('11. Single Product D2C'));
   });
 
-  await t.test('Test 227: Bakery items support egg and eggless dietary badges', () => {
-    assert.ok(dashboardCode.includes('egg/eggless flavor options'));
+  await t.test('Test 227: Commerce suites apply dynamic themeColor and fontFamily', () => {
+    const commerceCode = fs.readFileSync(resolveToolPath('lib/templates/commerceSuites.ts'), 'utf-8');
+    assert.ok(commerceCode.includes('--primary: ${accent}'));
+    assert.ok(commerceCode.includes("fontFamily || 'Plus Jakarta Sans'"));
   });
 
   await t.test('Test 228: Bakery template applies dynamic themeColor', () => {
@@ -1818,10 +1821,10 @@ test('Suite 12: 100+ Enterprise Verification Cases — All 11 Templates, Themes,
     assert.ok(tuitionCode.includes('tui-bottom-cta'));
   });
 
-  // ─── Part M: Category 11 — Salon & Beauty Lounge ───
+  // ─── Part M: Category 10 — Salon & Beauty Lounge ───
   await t.test('Test 245: Salon template renders beauty lounge and spa treatment catalog', () => {
-    assert.ok(dashboardCode.includes('11. Salon &amp; Lounge'));
-    assert.ok(dashboardCode.includes('Hair styling, bridal makeup, spa treatments'));
+    assert.ok(dashboardCode.includes('10. Salon &amp; Lounge'));
+    assert.ok(dashboardCode.toLowerCase().includes('hair styling, bridal packages'));
   });
 
   await t.test('Test 246: Salon template displays service duration and pricing', () => {
@@ -1992,6 +1995,56 @@ test('Suite 13: 10 Portfolio CV Designs, Full-Screen Preview Isolation & Google-
     assert.ok(adminUsersCode.includes('lastLogin'));
   });
 });
+
+// ─── SUITE 14: V4 MULTI-LAYOUT TEMPLATES, PURE-VEG RESTAURANT & 10 ROYAL WEDDING CARDS ───
+test('Suite 14: V4 5x9 Industry Layouts, Pure-Veg Restaurant Preview & 10 Creamy Royal Wedding Cards', async (t) => {
+  const catalogCode = fs.readFileSync(resolveToolPath('lib/templates/catalog.ts'), 'utf-8');
+  const restaurantCode = fs.readFileSync(resolveToolPath('lib/templates/restaurant.ts'), 'utf-8');
+  const weddingCode = fs.readFileSync(resolveToolPath('lib/templates/weddingCard.ts'), 'utf-8');
+  const builderCode = fs.readFileSync(resolveToolPath('app/builder/[id]/page.tsx'), 'utf-8');
+  const routesCode = fs.readFileSync(resolveToolPath('app/api/sites/route.ts'), 'utf-8');
+
+  await t.test('Test 268: Public wedding folder hosts all 10 Gemini AI creamy stationery images (bg_01..bg_10)', () => {
+    for (let i = 1; i <= 10; i++) {
+      const f = `bg_${String(i).padStart(2, '0')}.jpg`;
+      const p = resolveToolPath(`public/images/wedding/${f}`);
+      assert.ok(fs.existsSync(p), `Missing wedding artwork: ${f}`);
+    }
+  });
+
+  await t.test('Test 269: Wedding Card supports 6 languages (English, Hindi, Urdu RTL, Marathi, Kannada, Telugu) and fixed parallax frame', () => {
+    assert.ok(weddingCode.includes('wedding-fixed-bg'));
+    assert.ok(weddingCode.includes('rtl-mode'));
+    for (const lang of ["'en'", "'hi'", "'ur'", "'mr'", "'kn'", "'te'"]) {
+      assert.ok(weddingCode.includes(lang), `Missing wedding language key: ${lang}`);
+    }
+    assert.strictEqual(weddingCode.includes('couplePhotoUrl'), false);
+    assert.ok(weddingCode.includes('I have received the invitation and I will be there!'));
+  });
+
+  await t.test('Test 270: Restaurant template & starter defaults are 100% Pure Veg with uploaded logo centerpiece and zero Turkish Zaika branding', () => {
+    assert.ok(restaurantCode.includes('Paneer Tikka Angara'));
+    assert.ok(restaurantCode.includes('Royal Subz Dum Biryani'));
+    assert.ok(restaurantCode.includes('uploadedLogo'));
+    assert.strictEqual(restaurantCode.includes('Turkish Zaika'), false);
+    assert.strictEqual(restaurantCode.includes('Chicken Shish'), false);
+    assert.strictEqual(routesCode.includes('Special Chicken Dum Biryani'), false);
+  });
+
+  await t.test('Test 271: Catalog registry defines 5 unique templates across all 9 non-wedding business categories + 10 for Wedding Card', () => {
+    for (const cat of ['restaurant', 'ecommerce', 'boutique', 'watch_store', 'electronics', 'salon', 'portfolio', 'tuition', 'single_product']) {
+      assert.ok(catalogCode.includes(`${cat}: [`), `Missing catalog list for ${cat}`);
+    }
+    assert.ok(catalogCode.includes('getTemplatePromoBarHtml'));
+  });
+
+  await t.test('Test 272: Builder renders category template chooser, Full-Screen Preview modal, and hides Linkal promo banner inside preview', () => {
+    assert.ok(builderCode.includes('Choose Design Style'));
+    assert.ok(builderCode.includes('setPreviewCategoryTemplate'));
+    assert.ok(builderCode.includes('generateStaticHtml(site, { isPreview: true })'));
+  });
+});
+
 
 
 
