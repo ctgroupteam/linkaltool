@@ -71,6 +71,25 @@ import { generateQrSvg, downloadQrPng, downloadQrSvg } from '@/lib/qrcode';
 import { GoogleAuthModal } from '@/app/components/GoogleAuthModal';
 import { BillingModal } from '@/app/components/BillingModal';
 
+function getVisibleTabsForType(t: SiteType): string[] {
+  switch (t) {
+    case 'wedding_card':
+      return ['type_specific', 'general', 'announcement'];
+    case 'restaurant':
+      return ['type_specific', 'general', 'branding', 'announcement', 'footer'];
+    case 'tuition':
+      return ['type_specific', 'general', 'branding', 'announcement', 'footer'];
+    case 'salon':
+      return ['type_specific', 'general', 'branding', 'reviews', 'footer'];
+    case 'portfolio':
+      return ['type_specific', 'general', 'reviews'];
+    case 'single_product':
+      return ['type_specific', 'general', 'branding', 'reviews', 'faq', 'footer'];
+    default:
+      return ['type_specific', 'general', 'branding', 'announcement', 'slider', 'trust_badges', 'reviews', 'faq', 'about', 'footer'];
+  }
+}
+
 function Maximize2({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -487,6 +506,9 @@ export default function BuilderPage() {
             }
           } catch {}
           setSite(loadedSite);
+          if (loadedSite.type !== 'cv') {
+            setActiveTab('type_specific');
+          }
           return;
         }
 
@@ -1409,6 +1431,24 @@ export default function BuilderPage() {
                   </>
                 ) : (
                   <>
+                    {getVisibleTabsForType(site.type).includes('type_specific') && (
+                    <button
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setActiveTab('type_specific');
+                      }}
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-left transition-all ${
+                        activeTab === 'type_specific'
+                          ? 'bg-zinc-100 text-zinc-950'
+                          : 'hover:bg-zinc-100 text-zinc-700'
+                      }`}
+                    >
+                      <ShoppingBag className="w-4 h-4 text-emerald-600" />
+                      <span>{site.type === 'wedding_card' ? 'Themes, Couple & Venue' : site.type === 'restaurant' ? 'Menu & Themes' : site.type === 'tuition' ? 'Batches & Fees' : site.type === 'salon' ? 'Services & Booking' : site.type === 'portfolio' ? 'Projects & Skills' : 'Products & Designs'}</span>
+                    </button>
+                    )}
+
+                    {getVisibleTabsForType(site.type).includes('general') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1423,7 +1463,9 @@ export default function BuilderPage() {
                       <Sliders className="w-4 h-4 text-zinc-900" />
                       <span>General &amp; WhatsApp</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('branding') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1438,7 +1480,9 @@ export default function BuilderPage() {
                       <Palette className="w-4 h-4 text-purple-600" />
                       <span>Logo &amp; Theme Colors</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('announcement') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1453,7 +1497,9 @@ export default function BuilderPage() {
                       <Zap className="w-4 h-4 text-amber-500" />
                       <span>Top Banner Ticker</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('slider') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1468,22 +1514,9 @@ export default function BuilderPage() {
                       <ImageIcon className="w-4 h-4 text-blue-600" />
                       <span>Hero Banner Images</span>
                     </button>
+                    )}
 
-                    <button
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setActiveTab('type_specific');
-                      }}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-left transition-all ${
-                        activeTab === 'type_specific'
-                          ? 'bg-zinc-100 text-zinc-950'
-                          : 'hover:bg-zinc-100 text-zinc-700'
-                      }`}
-                    >
-                      <ShoppingBag className="w-4 h-4 text-emerald-600" />
-                      <span>Products &amp; Catalog</span>
-                    </button>
-
+                    {getVisibleTabsForType(site.type).includes('trust_badges') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1498,7 +1531,9 @@ export default function BuilderPage() {
                       <ShieldCheck className="w-4 h-4 text-emerald-600" />
                       <span>Trust Badges</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('reviews') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1513,7 +1548,9 @@ export default function BuilderPage() {
                       <Star className="w-4 h-4 text-amber-500" />
                       <span>Customer Reviews</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('faq') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1528,7 +1565,9 @@ export default function BuilderPage() {
                       <HelpCircle className="w-4 h-4 text-blue-500" />
                       <span>FAQ Accordion</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('about') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1543,7 +1582,9 @@ export default function BuilderPage() {
                       <FileText className="w-4 h-4 text-indigo-500" />
                       <span>About Brand Story</span>
                     </button>
+                    )}
 
+                    {getVisibleTabsForType(site.type).includes('footer') && (
                     <button
                       onClick={() => {
                         setIsMenuOpen(false);
@@ -1558,6 +1599,7 @@ export default function BuilderPage() {
                       <Layers className="w-4 h-4 text-zinc-600" />
                       <span>Footer &amp; Social</span>
                     </button>
+                    )}
                   </>
                 )}
               </nav>
@@ -1691,6 +1733,7 @@ export default function BuilderPage() {
               </>
             ) : (
               <>
+                {getVisibleTabsForType(site.type).includes('type_specific') && (
                 <button
                   onClick={() => setActiveTab('type_specific')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1711,8 +1754,14 @@ export default function BuilderPage() {
                     ? '👗 Boutique Lookbook'
                     : site.type === 'portfolio'
                     ? '🎨 Portfolio Showcase'
+                    : site.type === 'salon'
+                    ? '✂️ Services & Booking'
+                    : site.type === 'single_product'
+                    ? '⚡ Flagship Product'
                     : '🛍️ Products Catalog'}
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('general') && (
                 <button
                   onClick={() => setActiveTab('general')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1721,8 +1770,10 @@ export default function BuilderPage() {
                       : 'text-zinc-600 hover:bg-zinc-200'
                   }`}
                 >
-                  General
+                  {site.type === 'wedding_card' ? 'Card Settings' : 'General'}
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('branding') && (
                 <button
                   onClick={() => setActiveTab('branding')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1733,6 +1784,8 @@ export default function BuilderPage() {
                 >
                   Logo &amp; Theme
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('announcement') && (
                 <button
                   onClick={() => setActiveTab('announcement')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1743,6 +1796,8 @@ export default function BuilderPage() {
                 >
                   Announcement
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('slider') && (
                 <button
                   onClick={() => setActiveTab('slider')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1753,6 +1808,8 @@ export default function BuilderPage() {
                 >
                   Banners
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('trust_badges') && (
                 <button
                   onClick={() => setActiveTab('trust_badges')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1763,6 +1820,8 @@ export default function BuilderPage() {
                 >
                   Trust Badges
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('reviews') && (
                 <button
                   onClick={() => setActiveTab('reviews')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1773,6 +1832,8 @@ export default function BuilderPage() {
                 >
                   Reviews
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('faq') && (
                 <button
                   onClick={() => setActiveTab('faq')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1783,6 +1844,8 @@ export default function BuilderPage() {
                 >
                   FAQ
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('about') && (
                 <button
                   onClick={() => setActiveTab('about')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1793,6 +1856,8 @@ export default function BuilderPage() {
                 >
                   About Story
                 </button>
+                )}
+                {getVisibleTabsForType(site.type).includes('footer') && (
                 <button
                   onClick={() => setActiveTab('footer')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
@@ -1803,6 +1868,7 @@ export default function BuilderPage() {
                 >
                   Footer
                 </button>
+                )}
               </>
             )}
           </div>
@@ -3005,7 +3071,17 @@ export default function BuilderPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-zinc-900 mb-1">
-                    Website Name
+                    {site.type === 'wedding_card'
+                      ? 'Invitation Card Title'
+                      : site.type === 'restaurant'
+                      ? 'Restaurant / Cafe Name'
+                      : site.type === 'tuition'
+                      ? 'Academy / Coaching Name'
+                      : site.type === 'salon'
+                      ? 'Salon / Studio Name'
+                      : site.type === 'portfolio'
+                      ? 'Full Name / Studio Name'
+                      : 'Website Name'}
                   </label>
                   <input
                     type="text"
@@ -3013,7 +3089,7 @@ export default function BuilderPage() {
                     onChange={(e) => updateSiteField('name', e.target.value)}
                     className="w-full px-3.5 py-2 bg-white border border-zinc-300 rounded-xl text-xs font-semibold text-zinc-950 focus:ring-2 focus:ring-zinc-950"
                   />
-                  <p className="text-[10px] text-zinc-500 mt-1">Updates live across headers, titles, and WhatsApp links.</p>
+                  <p className="text-[10px] text-zinc-500 mt-1">Updates live across headers and page titles.</p>
                 </div>
 
                 <div>
@@ -3089,7 +3165,15 @@ export default function BuilderPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-zinc-900 mb-1">
-                    WhatsApp Orders Phone Number (with Country Code)
+                    {site.type === 'wedding_card'
+                      ? 'WhatsApp for Attendance & Blessings'
+                      : site.type === 'tuition'
+                      ? 'Admission Helpline WhatsApp'
+                      : site.type === 'salon'
+                      ? 'Salon Appointment WhatsApp'
+                      : site.type === 'portfolio'
+                      ? 'Contact WhatsApp Number'
+                      : 'WhatsApp Orders Phone Number (with Country Code)'}
                   </label>
                   <div className="relative">
                     <MessageCircle className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -3101,9 +3185,15 @@ export default function BuilderPage() {
                       className="w-full pl-10 pr-4 py-2 bg-white border border-zinc-300 rounded-xl text-xs font-mono font-bold text-zinc-950 focus:ring-2 focus:ring-zinc-950"
                     />
                   </div>
-                  <p className="text-[10px] text-zinc-500 mt-1">All customer &quot;Buy on WhatsApp&quot; buttons open direct chat with this phone.</p>
+                  <p className="text-[10px] text-zinc-500 mt-1">
+                    {site.type === 'wedding_card'
+                      ? 'Guests send "I have received the invitation and I will be there!" to this number.'
+                      : 'All WhatsApp action buttons open direct chat with this phone.'}
+                  </p>
                 </div>
 
+                {site.type !== 'wedding_card' && (
+                <>
                 <div>
                   <label className="block text-xs font-bold text-zinc-900 mb-1">
                     Default WhatsApp Message Pattern
@@ -3118,7 +3208,7 @@ export default function BuilderPage() {
                     className="w-full px-3.5 py-2 bg-white border border-zinc-300 rounded-xl text-xs font-medium text-zinc-950 focus:ring-2 focus:ring-zinc-950"
                   />
                   <p className="text-[10px] text-zinc-500 font-medium mt-1">
-                    Use <code className="text-zinc-950 font-bold font-mono">&#123;item&#125;</code> as placeholder for product name.
+                    Use <code className="text-zinc-950 font-bold font-mono">&#123;item&#125;</code> as placeholder for item name.
                   </p>
                 </div>
 
@@ -3137,6 +3227,8 @@ export default function BuilderPage() {
                     Customizes the top navbar button text (e.g. &quot;Order on WhatsApp&quot;, &quot;Hire Me&quot;, &quot;Shop Now&quot;).
                   </p>
                 </div>
+                </>
+                )}
               </div>
             )}
 

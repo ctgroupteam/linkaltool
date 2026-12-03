@@ -53,6 +53,16 @@ export async function POST(request: Request) {
       userEmail,
       userName,
       templateVariant,
+      selectedTemplate,
+      cvHeadline,
+      cvLocation,
+      portfolioRoleTitle,
+      footerAddress,
+      tuitionStandards,
+      tuitionHighlight,
+      singleSalePrice,
+      singleRegularPrice,
+      weddingCard: incomingWedding,
     } = body;
 
     if (!name || !whatsappNumber) {
@@ -222,36 +232,38 @@ export async function POST(request: Request) {
       ] : undefined,
       // Royal Wedding Card Defaults (10 Themes & 6 Languages)
       weddingCard: siteType === 'wedding_card' ? {
-        themeId: '1',
-        defaultLanguage: 'en',
-        groomName: 'Rohan Mehta',
-        brideName: 'Aditi Sharma',
-        groomParents: 'Mrs. Sunita & Mr. Arvind Mehta',
-        brideParents: 'Mrs. Kavita & Mr. Rajesh Sharma',
-        weddingDate: '2026-12-18',
-        venueName: 'The Royal Orchid Palace',
-        venueAddress: '123 Palace Road, Sadashivanagar, Bengaluru, Karnataka',
-        venueMapUrl: 'https://maps.google.com/?q=Bengaluru+Palace',
-        rsvpPhone: cleanPhone,
-        weddingHashtag: '#RohanWedsAditi',
+        themeId: String(incomingWedding?.themeId || selectedTemplate || '1'),
+        defaultLanguage: incomingWedding?.defaultLanguage || 'en',
+        groomName: incomingWedding?.groomName || 'Rohan Mehta',
+        brideName: incomingWedding?.brideName || 'Aditi Sharma',
+        groomParents: incomingWedding?.groomParents || 'Mrs. Sunita & Mr. Arvind Mehta',
+        brideParents: incomingWedding?.brideParents || 'Mrs. Kavita & Mr. Rajesh Sharma',
+        weddingDate: incomingWedding?.weddingDate || '2026-12-18',
+        venueName: incomingWedding?.venueName || 'The Royal Orchid Palace',
+        venueAddress: incomingWedding?.venueAddress || '123 Palace Road, Sadashivanagar, Bengaluru, Karnataka',
+        venueMapUrl: incomingWedding?.venueMapUrl || `https://maps.google.com/?q=${encodeURIComponent((incomingWedding?.venueName || 'The Royal Orchid Palace') + ' ' + (incomingWedding?.venueAddress || 'Bengaluru'))}`,
+        rsvpPhone: (incomingWedding?.rsvpPhone || cleanPhone).replace(/[^0-9]/g, '') || cleanPhone,
+        weddingHashtag: incomingWedding?.weddingHashtag || `#${(incomingWedding?.groomName || 'Rohan').split(' ')[0]}Weds${(incomingWedding?.brideName || 'Aditi').split(' ')[0]}`,
         events: [
           { id: 'ev-1', name: 'Mehendi & Sangeet', date: 'Dec 17, 2026', time: '6:30 PM Onwards', venue: 'Royal Ballroom' },
-          { id: 'ev-2', name: 'Wedding Muhurat Ceremony', date: 'Dec 18, 2026', time: '11:00 AM', venue: 'Heritage Mandap' },
-          { id: 'ev-3', name: 'Grand Reception Feast', date: 'Dec 18, 2026', time: '7:30 PM', venue: 'Palace Gardens' }
+          { id: 'ev-2', name: 'Wedding Muhurat Ceremony', date: incomingWedding?.weddingDate || 'Dec 18, 2026', time: '11:00 AM', venue: incomingWedding?.venueName || 'Heritage Mandap' },
+          { id: 'ev-3', name: 'Grand Reception Feast', date: incomingWedding?.weddingDate || 'Dec 18, 2026', time: '7:30 PM', venue: 'Palace Gardens' }
         ]
       } : undefined,
       // Tuition & Coaching Academy Defaults
       tuition: siteType === 'tuition' ? {
         academyName: name,
         tagline: 'Excellence in Academics & Competitive Exam Foundation',
-        standardsCovered: 'Class 8th to 12th • CBSE / ICSE / State Board • NEET & JEE',
+        standardsCovered: tuitionStandards || 'Class 8th to 12th • CBSE / ICSE / State Board • NEET & JEE',
         admissionHelpline: cleanPhone,
-        resultsHighlight: '98.6% Top Score in 2024 Boards • 45+ NEET / JEE Selections',
+        resultsHighlight: tuitionHighlight || '98.6% Top Score in 2024 Boards • 45+ NEET / JEE Selections',
         batches: [
           { id: 'b-1', className: 'Class 10th Board Mastery', subjects: 'Mathematics, Science & English', timing: 'Mon - Fri: 5:00 PM - 7:00 PM', monthlyFee: '2,500', annualFee: '26,000' },
           { id: 'b-2', className: 'Class 11th - 12th Science (PCM/B)', subjects: 'Physics, Chemistry, Maths & Biology', timing: 'Daily: 7:00 AM - 10:00 AM', monthlyFee: '4,000', annualFee: '42,000' }
         ]
       } : undefined,
+      portfolioRoleTitle: siteType === 'portfolio' ? (portfolioRoleTitle || 'Full-Stack Developer & UI/UX Designer') : undefined,
+      footerAddress: footerAddress || undefined,
       // Boutique Fashion Collection Defaults
       boutiqueLookbook: siteType === 'boutique' ? [
         {
@@ -277,8 +289,8 @@ export async function POST(request: Request) {
       ] : undefined,
       // Clean generic ATS CV fields for portfolios (NO Harvard / executive fallbacks)
       cvTitle: name || 'XYZ',
-      cvHeadline: 'Professional Title',
-      cvLocation: 'City, Country',
+      cvHeadline: cvHeadline || 'Professional Title',
+      cvLocation: cvLocation || 'City, Country',
       cvEmail: userEmail || '',
       cvPhone: cleanPhone,
       cvLinkedin: '',
@@ -354,12 +366,12 @@ export async function POST(request: Request) {
       cvShowSkills: true,
       cvShowProjects: true,
       cvShowCertifications: true,
-      cvFormat: 'cobalt-architect',
+      cvFormat: (siteType === 'cv' && selectedTemplate ? selectedTemplate : 'cobalt-architect') as any,
       singleProduct: siteType === 'single_product' ? {
-        productName: initialProdName || name,
+        productName: productName || name,
         tagline: initialBannerSubtitle || 'Engineered for Performance & Everyday Excellence',
-        regularPrice: '3,999',
-        salePrice: initialProdPrice || '2,499',
+        regularPrice: singleRegularPrice || '3,999',
+        salePrice: singleSalePrice || initialProdPrice || '2,499',
         currency: '₹',
         description: initialProdDesc || 'Designed with precision engineering and world-class craftsmanship.',
         images: [initialProdImage || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80'],

@@ -2045,6 +2045,42 @@ test('Suite 14: V4 5x9 Industry Layouts, Pure-Veg Restaurant Preview & 10 Creamy
   });
 });
 
+// ─── SUITE 15: TEMPLATE-FIRST CREATION FLOW & CATEGORY-NATIVE BUILDER TABS ───
+test('Suite 15: Template-First Creation Flow, Category-Specific Inputs & Tailored Builder Tabs', async (t) => {
+  const dashboardCode = fs.readFileSync(resolveToolPath('app/dashboard/page.tsx'), 'utf-8');
+  const builderCode = fs.readFileSync(resolveToolPath('app/builder/[id]/page.tsx'), 'utf-8');
+  const routesCode = fs.readFileSync(resolveToolPath('app/api/sites/route.ts'), 'utf-8');
+
+  await t.test('Test 273: Dashboard implements Template-First chooser (Step 1 Template -> Step 2 Details) with Full-Screen Preview', () => {
+    assert.ok(dashboardCode.includes("creationStep === 'template'"));
+    assert.ok(dashboardCode.includes('Pick a Template Before Entering Details'));
+    assert.ok(dashboardCode.includes('setDashPreviewKey(opt.key)'));
+  });
+
+  await t.test('Test 274: Wedding Card and CV creation forms ask category-native fields instead of Business / Store Name', () => {
+    assert.strictEqual(dashboardCode.includes('Business / Store Name *'), false);
+    assert.ok(dashboardCode.includes("Groom&apos;s Name *"));
+    assert.ok(dashboardCode.includes("Bride&apos;s Name *"));
+    assert.ok(dashboardCode.includes('Job Role / Headline'));
+    assert.ok(dashboardCode.includes('selectedTemplateKey'));
+  });
+
+  await t.test('Test 275: /api/sites consumes selectedTemplate and category-specific initial details', () => {
+    assert.ok(routesCode.includes('selectedTemplate'));
+    assert.ok(routesCode.includes('incomingWedding?.groomName'));
+    assert.ok(routesCode.includes('cvHeadline'));
+    assert.ok(routesCode.includes('tuitionStandards'));
+    assert.ok(routesCode.includes('singleSalePrice'));
+  });
+
+  await t.test('Test 276: Builder isolates tabs per category and removes e-commerce clutter from Wedding, Restaurant, Tuition & Portfolio', () => {
+    assert.ok(builderCode.includes('getVisibleTabsForType'));
+    assert.ok(builderCode.includes("case 'wedding_card':\n      return ['type_specific', 'general', 'announcement'];") || builderCode.includes("case 'wedding_card':\r\n      return ['type_specific', 'general', 'announcement'];"));
+    assert.ok(builderCode.includes("Invitation Card Title"));
+    assert.ok(builderCode.includes("site.type !== 'wedding_card'"));
+  });
+});
+
 
 
 

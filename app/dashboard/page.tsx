@@ -25,8 +25,23 @@ import {
   Layers,
   ArrowRight,
   ArrowLeft,
+  Eye,
+  Monitor,
+  Smartphone,
+  Check,
 } from 'lucide-react';
 import { SiteData, SiteType, SiteStatus } from '@/types/site';
+import { generateStaticHtml } from '@/lib/generator';
+import {
+  CATEGORY_TEMPLATE_OPTIONS,
+  buildCategoryPreviewSite,
+} from '@/lib/templates/catalog';
+import {
+  CV_DESIGN_OPTIONS,
+  buildCvPreviewSite,
+  generateAtsCvHtml,
+} from '@/lib/templates/cv';
+import { WEDDING_LANGUAGES } from '@/lib/templates/weddingCard';
 import { generateQrSvg, downloadQrPng, downloadQrSvg } from '@/lib/qrcode';
 import { BillingModal } from '@/app/components/BillingModal';
 import { GoogleAuthModal } from '@/app/components/GoogleAuthModal';
@@ -515,10 +530,25 @@ function DashboardContent() {
   const [category, setCategory] = useState<SiteType>('cv');
 
   // Creation form state
+  const [creationStep, setCreationStep] = useState<'template' | 'details'>('template');
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState<string>('1');
+  const [dashPreviewKey, setDashPreviewKey] = useState<string | null>(null);
+  const [dashPreviewDevice, setDashPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [siteName, setSiteName] = useState('');
   const [desiredSlug, setDesiredSlug] = useState('');
   const [whatsappPhone, setWhatsappPhone] = useState('91');
   const [promoCode, setPromoCode] = useState('');
+  // Category-specific creation fields
+  const [groomName, setGroomName] = useState('');
+  const [brideName, setBrideName] = useState('');
+  const [weddingDate, setWeddingDate] = useState('2026-12-18');
+  const [venueName, setVenueName] = useState('');
+  const [venueAddress, setVenueAddress] = useState('');
+  const [weddingLang, setWeddingLang] = useState<'en' | 'hi' | 'ur' | 'mr' | 'kn' | 'te'>('en');
+  const [cvHeadline, setCvHeadline] = useState('');
+  const [cvLocation, setCvLocation] = useState('');
+  const [extraDetail1, setExtraDetail1] = useState('');
+  const [extraDetail2, setExtraDetail2] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -588,6 +618,10 @@ function DashboardContent() {
   // Require Google Login (with single WhatsApp capture) before starting website/CV creation
   const handleSelectBlueprint = (key: SiteType) => {
     setCategory(key);
+    setSelectedTemplateKey(key === 'cv' ? 'cobalt-architect' : '1');
+    setCreationStep('template');
+    setExtraDetail1('');
+    setExtraDetail2('');
     try {
       localStorage.setItem('linkal_draft_category', key);
     } catch {}
@@ -1018,17 +1052,26 @@ function DashboardContent() {
     e.preventDefault();
     setCreateError(null);
 
-    if (!siteName.trim()) {
+    if (category === 'wedding_card') {
+      if (!groomName.trim() || !brideName.trim()) {
+        setCreateError('Please enter both Groom and Bride names for the wedding card.');
+        return;
+      }
+    } else if (!siteName.trim()) {
       setCreateError(
         category === 'cv'
           ? 'Please enter your full name to generate your ATS CV'
           : category === 'portfolio'
           ? 'Please enter your name or studio name'
-          : category === 'wedding_card'
-          ? 'Please enter Couple names (e.g. Aarav & Ananya)'
           : category === 'tuition'
           ? 'Please enter your Academy or Tuition name'
-          : 'Please enter your website or brand name'
+          : category === 'restaurant'
+          ? 'Please enter your Restaurant or Cafe name'
+          : category === 'salon'
+          ? 'Please enter your Salon or Studio name'
+          : category === 'single_product'
+          ? 'Please enter your Product name'
+          : 'Please enter your store or brand name'
       );
       return;
     }
@@ -1038,8 +1081,8 @@ function DashboardContent() {
         category === 'cv'
           ? 'Please enter your WhatsApp contact number for your CV'
           : category === 'wedding_card'
-          ? 'Please enter your WhatsApp contact number for wishes & attendance'
-          : 'Please enter a valid WhatsApp orders number'
+          ? 'Please enter your WhatsApp contact number for blessings & attendance'
+          : 'Please enter a valid WhatsApp number'
       );
       return;
     }
@@ -1049,7 +1092,6 @@ function DashboardContent() {
       return;
     }
 
-    // Always require Google sign-in before creating
     if (!user) {
       setShowGoogleModal(true);
       return;
@@ -1063,23 +1105,46 @@ function DashboardContent() {
       setCreating(true);
       setCreateError(null);
 
-      // Determine template type
       const siteType: SiteType = category;
+      const resolvedName =
+        siteType === 'wedding_card'
+          ? `${groomName.trim()} & ${brideName.trim()}`
+          : siteName.trim();
 
       const res = await fetch('/api/sites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: siteName.trim(),
+          name: resolvedName,
           type: siteType,
+          selectedTemplate: selectedTemplateKey,
+          templateVariant: siteType === 'cv' ? '1' : selectedTemplateKey,
           slug: desiredSlug.trim() || undefined,
           whatsappNumber: whatsappPhone.trim(),
           promoCode: promoCode.trim() || undefined,
           userEmail: currentUser?.email,
           userName: currentUser?.fullName,
-          // For CV: strictly NO images as requested by customer
+          cvHeadline: siteType === 'cv' ? (cvHeadline.trim() || undefined) : undefined,
+          cvLocation: siteType === 'cv' ? (cvLocation.trim() || undefined) : undefined,
+          portfolioRoleTitle: siteType === 'portfolio' ? (extraDetail1.trim() || undefined) : undefined,
+          footerAddress: ['restaurant', 'salon', 'ecommerce', 'boutique', 'watch_store', 'electronics'].includes(siteType)
+            ? (extraDetail1.trim() || undefined)
+            : undefined,
+          tuitionStandards: siteType === 'tuition' ? (extraDetail1.trim() || undefined) : undefined,
+          tuitionHighlight: siteType === 'tuition' ? (extraDetail2.trim() || undefined) : undefined,
+          singleSalePrice: siteType === 'single_product' ? (extraDetail1.trim() || undefined) : undefined,
+          singleRegularPrice: siteType === 'single_product' ? (extraDetail2.trim() || undefined) : undefined,
+          weddingCard: siteType === 'wedding_card' ? {
+            themeId: selectedTemplateKey || '1',
+            defaultLanguage: weddingLang,
+            groomName: groomName.trim(),
+            brideName: brideName.trim(),
+            weddingDate: weddingDate || '2026-12-18',
+            venueName: venueName.trim() || 'The Royal Orchid Palace',
+            venueAddress: venueAddress.trim() || 'Palace Road, Bengaluru',
+            rsvpPhone: whatsappPhone.trim(),
+          } : undefined,
           bannerImageUrl: (category === 'cv' || category === 'wedding_card') ? undefined : 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=1600&auto=format&fit=crop&q=80',
-          logoUrl: category === 'cv' ? undefined : undefined,
         }),
       });
 
@@ -2016,25 +2081,238 @@ function DashboardContent() {
               </div>
             )}
 
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider mb-2">
-                <Hammer className="w-3 h-3 text-blue-600" /> Enter Details &amp; Launch
+            {/* ─── STEP 1: CHOOSE TEMPLATE FIRST ─── */}
+            {creationStep === 'template' ? (
+              <div className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+                      <Layers className="w-3 h-3 text-blue-600" /> Step 1 of 2 &bull; Choose Your Design
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-950 tracking-tight">
+                      Pick a Template Before Entering Details
+                    </h2>
+                    <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-0.5">
+                      Click any card to inspect the Full-Screen Preview (Desktop &amp; Mobile), or select directly to continue.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCreationStep('details')}
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-extrabold text-white shadow-sm shrink-0"
+                  >
+                    <span>Continue with Selected</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {(category === 'cv'
+                    ? CV_DESIGN_OPTIONS.map((c) => ({
+                        key: c.key,
+                        number: c.number,
+                        title: c.title,
+                        badge: c.badge,
+                        accent: c.accent,
+                        accent2: c.accent2,
+                        desc: c.desc,
+                      }))
+                    : (CATEGORY_TEMPLATE_OPTIONS[category] || []).map((o) => ({
+                        key: o.key,
+                        number: o.number,
+                        title: o.title,
+                        badge: o.badge,
+                        accent: o.accent,
+                        accent2: o.accent2,
+                        desc: o.desc,
+                      }))
+                  ).map((opt) => {
+                    const isSelected = selectedTemplateKey === opt.key;
+                    return (
+                      <div
+                        key={opt.key}
+                        onClick={() => {
+                          setDashPreviewDevice('desktop');
+                          setDashPreviewKey(opt.key);
+                        }}
+                        className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between hover:border-blue-500 ${
+                          isSelected ? 'border-blue-600 bg-blue-50/40 ring-2 ring-blue-600/20' : 'border-zinc-200 bg-white'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-extrabold text-white shrink-0"
+                                style={{ background: `linear-gradient(135deg, ${opt.accent}, ${opt.accent2})` }}
+                              >
+                                {opt.number}
+                              </span>
+                              <span className="font-extrabold text-xs text-zinc-950 truncate">{opt.title}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedTemplateKey(opt.key);
+                                setCreationStep('details');
+                              }}
+                              className={`text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                                isSelected ? 'bg-blue-600 text-white' : 'bg-zinc-900 hover:bg-black text-white'
+                              }`}
+                            >
+                              {isSelected ? 'Selected →' : 'Use →'}
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-zinc-500 leading-snug">{opt.desc}</p>
+                        </div>
+                        <div className="mt-2.5 pt-2 border-t border-zinc-200/60 flex items-center justify-between text-[11px] font-extrabold text-blue-600">
+                          <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> Full-Screen Preview</span>
+                          <span>&rarr;</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-950 tracking-tight">
-                {category === 'cv' ? 'Setup Your Free CV Website (Lifetime Free)' : 'Configure & Launch Website'}
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-1">
-                Enter your details, choose your custom subdomain on <strong>.linkal.in</strong>, and start editing.
-              </p>
+            ) : (
+            <>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider mb-2">
+                  <Hammer className="w-3 h-3 text-blue-600" /> Step 2 of 2 &bull; Enter {category === 'wedding_card' ? 'Wedding' : category === 'cv' ? 'CV' : 'Category'} Details
+                </div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-950 tracking-tight">
+                  {category === 'cv'
+                    ? 'Enter Your CV Details (Lifetime Free)'
+                    : category === 'wedding_card'
+                    ? 'Enter Wedding Invitation Details'
+                    : 'Configure & Launch Website'}
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-1">
+                  Tailored fields for <strong>{getCategoryInfo(category).title}</strong> &bull; Design #{selectedTemplateKey} selected.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreationStep('template')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold text-zinc-800 shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Change Template</span>
+              </button>
             </div>
 
             <form onSubmit={handleStartBuilding} className="space-y-6">
 
-            {/* 2. Site Name & WhatsApp Phone */}
+            {/* 2. Category-Specific Primary Inputs */}
+            {category === 'wedding_card' ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Groom&apos;s Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={groomName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setGroomName(val);
+                        if (!slugTouched && val.trim() && brideName.trim()) {
+                          setDesiredSlug(`${val}-weds-${brideName}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''));
+                        }
+                      }}
+                      placeholder="e.g. Rohan Mehta"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Bride&apos;s Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={brideName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setBrideName(val);
+                        if (!slugTouched && groomName.trim() && val.trim()) {
+                          setDesiredSlug(`${groomName}-weds-${val}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''));
+                        }
+                      }}
+                      placeholder="e.g. Aditi Sharma"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Wedding Date *</label>
+                    <input
+                      type="date"
+                      required
+                      value={weddingDate}
+                      onChange={(e) => setWeddingDate(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Default Card Language</label>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {WEDDING_LANGUAGES.map((l) => (
+                        <button
+                          key={l.code}
+                          type="button"
+                          onClick={() => setWeddingLang(l.code)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                            weddingLang === l.code ? 'bg-rose-700 text-white border-rose-700' : 'bg-white text-zinc-800 border-zinc-300'
+                          }`}
+                        >
+                          {l.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Venue Name</label>
+                    <input
+                      type="text"
+                      value={venueName}
+                      onChange={(e) => setVenueName(e.target.value)}
+                      placeholder="e.g. The Royal Orchid Palace"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Full Venue Address</label>
+                    <input
+                      type="text"
+                      value={venueAddress}
+                      onChange={(e) => setVenueAddress(e.target.value)}
+                      placeholder="e.g. Palace Road, Bengaluru, Karnataka"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-zinc-900 mb-1">
-                  {category === 'cv' ? 'Full Name (Add in your CV) *' : category === 'portfolio' ? 'Full Name / Studio Name *' : 'Business / Store Name *'}
+                  {category === 'cv'
+                    ? 'Full Name (Add in your CV) *'
+                    : category === 'portfolio'
+                    ? 'Full Name / Studio Name *'
+                    : category === 'restaurant'
+                    ? 'Restaurant / Cafe Name *'
+                    : category === 'tuition'
+                    ? 'Academy / Coaching Name *'
+                    : category === 'salon'
+                    ? 'Salon / Beauty Studio Name *'
+                    : category === 'single_product'
+                    ? 'Product Name *'
+                    : 'Store / Brand Name *'}
                 </label>
                 <input
                   type="text"
@@ -2052,21 +2330,91 @@ function DashboardContent() {
                       );
                     }
                   }}
-                  placeholder={category === 'cv' ? 'e.g. Yahya Mundewadi' : 'e.g. Royal Cakes Mumbai'}
+                  placeholder={
+                    category === 'cv'
+                      ? 'e.g. Yahya Mundewadi'
+                      : category === 'restaurant'
+                      ? 'e.g. Saffron Leaf Veg Kitchen'
+                      : category === 'tuition'
+                      ? 'e.g. Apex Coaching Academy'
+                      : category === 'salon'
+                      ? 'e.g. Velvet Salon & Spa'
+                      : category === 'portfolio'
+                      ? 'e.g. Arjun Rao Studio'
+                      : category === 'single_product'
+                      ? 'e.g. SonicX Pro ANC Headset'
+                      : 'e.g. Atelier Goods Store'
+                  }
                   className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 placeholder-zinc-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
-                <span className="text-[11px] text-zinc-500 font-medium mt-1 block">
-                  {category === 'cv' ? 'Your name as displayed on your CV.' : 'Your brand or store name for customer orders.'}
-                </span>
               </div>
 
-              <div>
+              {category === 'cv' ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">Job Role / Headline</label>
+                    <input
+                      type="text"
+                      value={cvHeadline}
+                      onChange={(e) => setCvHeadline(e.target.value)}
+                      placeholder="e.g. Senior Full-Stack Developer"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-zinc-900 mb-1">City / Location</label>
+                    <input
+                      type="text"
+                      value={cvLocation}
+                      onChange={(e) => setCvLocation(e.target.value)}
+                      placeholder="e.g. Bengaluru, India"
+                      className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-zinc-900 mb-1">
+                    {category === 'tuition'
+                      ? 'Classes / Exams Covered'
+                      : category === 'portfolio'
+                      ? 'Specialty / Role Title'
+                      : category === 'single_product'
+                      ? 'Offer Sale Price (₹)'
+                      : 'City / Area & Timings (Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={extraDetail1}
+                    onChange={(e) => setExtraDetail1(e.target.value)}
+                    placeholder={
+                      category === 'tuition'
+                        ? 'e.g. Class 8th-12th • NEET & JEE'
+                        : category === 'portfolio'
+                        ? 'e.g. UI/UX & Brand Designer'
+                        : category === 'single_product'
+                        ? 'e.g. 2,499'
+                        : 'e.g. Indiranagar, Bengaluru • 10 AM - 10 PM'
+                    }
+                    className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-semibold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+              )}
+            </div>
+            )}
+
+            {/* WhatsApp Phone (Synced from Google Login) */}
+            <div>
                 <label className="block text-xs font-bold text-zinc-900 mb-1">
-                  {category === 'cv' ? 'WhatsApp Phone (Synced from Google Login) *' : 'WhatsApp Orders Phone (Synced from Google Login) *'}
+                  {category === 'cv'
+                    ? 'WhatsApp Phone (Synced from Google Login) *'
+                    : category === 'wedding_card'
+                    ? 'WhatsApp for Attendance & Blessings (Synced from Google Login) *'
+                    : 'WhatsApp Phone (Synced from Google Login) *'}
                 </label>
                 {user?.phoneNumber && user.phoneNumber.replace(/\D/g, '').length >= 10 ? (
                   <>
-                    <div className="relative">
+                    <div className="relative max-w-lg">
                       <MessageCircle className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
@@ -2088,7 +2436,7 @@ function DashboardContent() {
                   </>
                 ) : (
                   <>
-                    <div className="relative">
+                    <div className="relative max-w-lg">
                       <MessageCircle className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
@@ -2099,12 +2447,8 @@ function DashboardContent() {
                         className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 border border-zinc-300 rounded-xl text-xs sm:text-sm font-mono font-bold text-zinc-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                       />
                     </div>
-                    <span className="text-[11px] text-zinc-500 font-medium mt-1 block">
-                      {category === 'cv' ? 'Direct WhatsApp line for recruiters & hiring managers.' : 'Customer orders will be dispatched directly to this WhatsApp.'}
-                    </span>
                   </>
                 )}
-              </div>
             </div>
 
             {/* 3. Subdomain Live Checker */}
@@ -2229,8 +2573,92 @@ function DashboardContent() {
               </span>
             </div>
           </form>
+          </>
+          )}
         </section>
         )}
+
+        {/* ─── DASHBOARD STEP 1: FULL-SCREEN TEMPLATE PREVIEW MODAL ─── */}
+        {dashPreviewKey && (() => {
+          const previewHtmlDoc =
+            category === 'cv'
+              ? generateAtsCvHtml(
+                  buildCvPreviewSite(dashPreviewKey, {
+                    name: user?.fullName || 'Yahya Mundewadi',
+                    whatsappNumber: whatsappPhone,
+                  }),
+                  { isPreview: true }
+                )
+              : generateStaticHtml(
+                  buildCategoryPreviewSite(category, dashPreviewKey, {
+                    whatsappNumber: whatsappPhone,
+                  }),
+                  { isPreview: true }
+                );
+          return (
+            <div className="fixed inset-0 z-50 bg-zinc-950/95 flex flex-col animate-in fade-in duration-150">
+              <div className="h-14 px-3 sm:px-5 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDashPreviewKey(null)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Close Preview</span>
+                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center bg-zinc-800 p-1 rounded-xl border border-zinc-700">
+                    <button
+                      type="button"
+                      onClick={() => setDashPreviewDevice('desktop')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 ${
+                        dashPreviewDevice === 'desktop' ? 'bg-white text-zinc-950' : 'text-zinc-300'
+                      }`}
+                    >
+                      <Monitor className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Desktop</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDashPreviewDevice('mobile')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 ${
+                        dashPreviewDevice === 'mobile' ? 'bg-white text-zinc-950' : 'text-zinc-300'
+                      }`}
+                    >
+                      <Smartphone className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Mobile</span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplateKey(dashPreviewKey);
+                      setDashPreviewKey(null);
+                      setCreationStep('details');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-extrabold text-white"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Use This Design</span>
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-hidden bg-zinc-950 flex items-center justify-center p-0 sm:p-4">
+                <iframe
+                  key={`dash-preview-${category}-${dashPreviewKey}-${dashPreviewDevice}`}
+                  srcDoc={previewHtmlDoc}
+                  sandbox="allow-scripts allow-same-origin"
+                  className={`bg-white transition-all duration-200 ${
+                    dashPreviewDevice === 'mobile'
+                      ? 'w-[375px] max-w-full h-full sm:max-h-[812px] sm:rounded-3xl sm:border-8 sm:border-zinc-800 shadow-2xl'
+                      : 'w-full h-full sm:rounded-2xl sm:border sm:border-zinc-800 shadow-2xl'
+                  }`}
+                  title="Template Full-Screen Preview"
+                />
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ─── SECTION 2: MY WEBSITES ─── */}
         {dashboardTab === 'sites' && (
