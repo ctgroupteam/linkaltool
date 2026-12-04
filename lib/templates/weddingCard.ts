@@ -393,65 +393,53 @@ export function generateWeddingCardHtml(
       padding: 1.5rem 1rem 2rem;
     }
 
-    /* 1-Click 6-Language Pill Bar */
-    .lang-switcher {
+    /* Compact Top-Left Language Dropdown */
+    .lang-dropdown-wrap {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 1rem;
-      background: ${t.panelBg};
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      padding: 8px 10px;
-      border-radius: 99px;
-      border: 1px solid ${t.border}66;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+      justify-content: flex-start;
+      margin-bottom: 0.5rem;
     }
-    .lang-btn {
+    .lang-select {
+      appearance: auto;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       border: 1px solid ${accentHex}44;
-      background: transparent; border: none; box-shadow: none;
       color: ${t.text};
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 3px 8px;
       border-radius: 99px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      outline: none;
       font-family: inherit;
     }
-    .lang-btn.active {
-      background: ${accentHex};
-      color: #ffffff;
-      border-color: ${accentHex};
-    }
 
-    /* Royal Scrollable Matte Ivory Invitation Shell */
+    /* Transparent Center Shell — Text Directly Over Background Artwork */
     .invitation-wrapper {
       width: 100%;
-      background: ${t.panelBg};
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
-      border: 1.5px solid ${t.border}88;
-      border-radius: 26px;
-      padding: 2.5rem 1.75rem;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 1.5rem 1.25rem;
       text-align: center;
-      box-shadow: 0 18px 45px rgba(59, 10, 24, 0.08);
+      box-shadow: none;
       position: relative;
+      text-shadow: 0 1px 10px rgba(255, 255, 255, 0.92), 0 0 4px rgba(255, 255, 255, 0.85);
     }
 
     .invitation-header-pill {
       display: inline-block;
-      background: ${t.badgeBg};
+      background: transparent;
       color: ${t.badgeText};
-      border: 1px solid ${accentHex}33;
-      padding: 0.35rem 1.15rem;
+      border: 1px solid ${accentHex}55;
+      padding: 0.3rem 1rem;
       border-radius: 99px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 2px;
-      margin-bottom: 1rem;
+      margin-bottom: 0.9rem;
     }
 
     .shloka-text {
@@ -475,10 +463,10 @@ export function generateWeddingCardHtml(
       color: ${t.sub};
       margin-bottom: 1.5rem;
       line-height: 1.7;
-      background: transparent; border: none; box-shadow: none;
-      border: 1px solid ${accentHex}22;
-      border-radius: 14px;
-      padding: 0.8rem 1rem;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0.5rem 0.5rem;
     }
     .parents-block strong { color: ${t.text}; }
 
@@ -508,8 +496,8 @@ export function generateWeddingCardHtml(
       margin-top: 0.9rem;
       padding: 0.35rem 1rem;
       border-radius: 99px;
-      background: #ffffff;
-      border: 1px solid ${accentHex}44;
+      background: transparent;
+      border: 1px solid ${accentHex}55;
       color: ${accentHex};
       font-size: 0.8rem;
       font-weight: 800;
@@ -518,11 +506,12 @@ export function generateWeddingCardHtml(
 
     /* Countdown */
     .countdown-card {
-      background: transparent; border: none; box-shadow: none;
-      border: 1px solid ${accentHex}28;
-      border-radius: 18px;
-      padding: 1.2rem;
-      margin: 1.5rem 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 1rem 0.25rem;
+      margin: 1.25rem 0;
     }
     .countdown-title {
       font-size: 0.72rem;
@@ -538,8 +527,8 @@ export function generateWeddingCardHtml(
       gap: 0.5rem;
     }
     .cd-box {
-      background: #ffffff;
-      border: 1px solid ${accentHex}26;
+      background: transparent;
+      border: 1px solid ${accentHex}44;
       border-radius: 12px;
       padding: 0.65rem 0.25rem;
     }
@@ -591,10 +580,12 @@ export function generateWeddingCardHtml(
       margin-bottom: 1.75rem;
     }
     .event-card {
-      background: transparent; border: none; box-shadow: none;
-      border: 1px solid ${accentHex}28;
-      border-radius: 14px;
-      padding: 0.95rem 1.15rem;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid ${accentHex}28;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 0.85rem 0.25rem;
     }
     .event-head {
       display: flex;
@@ -626,10 +617,10 @@ export function generateWeddingCardHtml(
 
     /* Venue Box & Google Maps CTA */
     .venue-box {
-      background: transparent; border: none; box-shadow: none;
-      border: 1.5px dashed ${accentHex}66;
-      border-radius: 18px;
-      padding: 1.4rem 1.2rem;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 1rem 0.25rem;
       margin-bottom: 1.25rem;
     }
     .venue-title {
@@ -658,7 +649,7 @@ export function generateWeddingCardHtml(
       align-items: center;
       justify-content: center;
       gap: 0.45rem;
-      background: #ffffff;
+      background: transparent;
       border: 1.5px solid ${accentHex};
       color: ${accentHex};
       padding: 0.6rem 1.25rem;
@@ -666,6 +657,7 @@ export function generateWeddingCardHtml(
       font-weight: 800;
       font-size: 0.84rem;
       text-decoration: none;
+      text-shadow: none;
     }
 
     /* Fixed Bottom WhatsApp Attendance Bar */
@@ -728,11 +720,13 @@ export function generateWeddingCardHtml(
       </div>
     ` : ''}
 
-    <!-- 1-Click 6-Language Switcher -->
-    <div class="lang-switcher" role="group" aria-label="Choose Language">
-      ${WEDDING_LANGUAGES.map((l) => `
-        <button type="button" class="lang-btn ${l.code === initLang ? 'active' : ''}" data-lang="${l.code}" onclick="setWeddingLang('${l.code}')">${l.label}</button>
-      `).join('')}
+    <!-- Compact Top-Left Language Switcher -->
+    <div class="lang-dropdown-wrap">
+      <select id="langSelect" class="lang-select" aria-label="Choose Language" onchange="setWeddingLang(this.value)">
+        ${WEDDING_LANGUAGES.map((l) => `
+          <option value="${l.code}" ${l.code === initLang ? 'selected' : ''}>${l.label}</option>
+        `).join('')}
+      </select>
     </div>
 
     <article class="invitation-wrapper">
@@ -814,9 +808,8 @@ export function generateWeddingCardHtml(
       document.documentElement.lang = code;
       document.documentElement.dir = code === 'ur' ? 'rtl' : 'ltr';
       document.body.classList.toggle('rtl-mode', code === 'ur');
-      document.querySelectorAll('.lang-btn').forEach(function(btn) {
-        btn.classList.toggle('active', btn.getAttribute('data-lang') === code);
-      });
+      var sel = document.getElementById('langSelect');
+      if (sel && sel.value !== code) sel.value = code;
       document.querySelectorAll('[data-i18n]').forEach(function(el) {
         var key = el.getAttribute('data-i18n');
         if (d[key]) el.textContent = d[key];
