@@ -985,9 +985,26 @@ function DashboardContent() {
       return;
     }
 
+    // 1. Instant hydrate from browser cache so studio loads immediately
+    let hasCached = false;
     try {
-      setLoading(true);
-      const res = await fetch(`/api/sites?userEmail=${encodeURIComponent(userEmail.toLowerCase().trim())}`);
+      const cached = localStorage.getItem(`linkal_sites_${userEmail}`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          setSites(parsed);
+          setLoading(false);
+          hasCached = true;
+        }
+      }
+    } catch {}
+
+    try {
+      if (!hasCached) setLoading(true);
+      // 2. Background sync with Supabase (bypass stale port/HTTP cache)
+      const res = await fetch(`/api/sites?userEmail=${encodeURIComponent(userEmail.toLowerCase().trim())}`, {
+        cache: 'no-store',
+      });
       if (res.ok) {
         const data = await res.json();
         const serverSites: SiteData[] = data.sites || [];
