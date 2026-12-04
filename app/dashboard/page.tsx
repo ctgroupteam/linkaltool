@@ -977,6 +977,33 @@ function DashboardContent() {
     }
   }, []);
 
+  // Preload & store all 10 wedding card background images in browser CacheStorage on studio open
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const urls = Array.from({ length: 10 }, (_, idx) => `/images/wedding/bg_${String(idx + 1).padStart(2, '0')}.jpg`);
+    let cancelled = false;
+
+    (async () => {
+      const cache = 'caches' in window ? await window.caches.open('linkal-template-assets-v2').catch(() => null) : null;
+      for (const url of urls) {
+        if (cancelled) return;
+        try {
+          const hit = cache ? await cache.match(url) : null;
+          if (!hit) {
+            const res = await fetch(url, { cache: 'force-cache' });
+            if (res.ok && cache) {
+              await cache.put(url, res.clone());
+            }
+          }
+          const img = new window.Image();
+          img.src = url;
+        } catch {}
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, []);
+
   // Load customer sites strictly isolated by logged-in user email (Zero Hardcoded Data)
   const fetchSites = async (userEmail?: string) => {
     if (!userEmail) {
