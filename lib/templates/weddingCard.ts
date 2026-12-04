@@ -410,7 +410,7 @@ export function generateWeddingCardHtml(
     }
     .lang-btn {
       border: 1px solid ${accentHex}44;
-      background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(4px);
+      background: transparent; border: none; box-shadow: none;
       color: ${t.text};
       font-size: 0.72rem;
       font-weight: 700;
@@ -475,7 +475,7 @@ export function generateWeddingCardHtml(
       color: ${t.sub};
       margin-bottom: 1.5rem;
       line-height: 1.7;
-      background: rgba(255, 255, 255, 0.65);
+      background: transparent; border: none; box-shadow: none;
       border: 1px solid ${accentHex}22;
       border-radius: 14px;
       padding: 0.8rem 1rem;
@@ -518,7 +518,7 @@ export function generateWeddingCardHtml(
 
     /* Countdown */
     .countdown-card {
-      background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(4px);
+      background: transparent; border: none; box-shadow: none;
       border: 1px solid ${accentHex}28;
       border-radius: 18px;
       padding: 1.2rem;
@@ -591,7 +591,7 @@ export function generateWeddingCardHtml(
       margin-bottom: 1.75rem;
     }
     .event-card {
-      background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(4px);
+      background: transparent; border: none; box-shadow: none;
       border: 1px solid ${accentHex}28;
       border-radius: 14px;
       padding: 0.95rem 1.15rem;
@@ -626,7 +626,7 @@ export function generateWeddingCardHtml(
 
     /* Venue Box & Google Maps CTA */
     .venue-box {
-      background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(4px);
+      background: transparent; border: none; box-shadow: none;
       border: 1.5px dashed ${accentHex}66;
       border-radius: 18px;
       padding: 1.4rem 1.2rem;
